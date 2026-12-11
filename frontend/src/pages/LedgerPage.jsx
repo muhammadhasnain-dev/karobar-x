@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import {
   Wallet,
   MessageSquareText,
@@ -19,8 +20,11 @@ import {
 } from '../utils/format';
 
 export default function LedgerPage() {
+  const [searchParams] = useSearchParams();
+  const initialCustomerParam = Number(searchParams.get('customer')) || null;
+
   const [customers, setCustomers] = useState([]);
-  const [selectedId, setSelectedId] = useState(null);
+  const [selectedId, setSelectedId] = useState(initialCustomerParam);
   const [ledger, setLedger] = useState(null);
   const [loadingList, setLoadingList] = useState(true);
   const [loadingLedger, setLoadingLedger] = useState(false);
@@ -46,7 +50,9 @@ export default function LedgerPage() {
       const data = await api.getCustomers();
       setCustomers(data);
       if (!preserveSelected || !selectedId) {
-        const withDebt = data.find((c) => c.balance_paisa > 0) || data[0];
+        const fromParam =
+          initialCustomerParam && data.find((c) => c.id === initialCustomerParam);
+        const withDebt = fromParam || data.find((c) => c.balance_paisa > 0) || data[0];
         if (withDebt) setSelectedId(withDebt.id);
       }
     } catch (err) {

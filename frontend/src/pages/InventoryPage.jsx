@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { Search, Plus, Pencil, X, Filter } from 'lucide-react';
 import { api } from '../api/client';
 import PageHeader from '../components/PageHeader';
@@ -39,11 +40,14 @@ const EMPTY_FORM = {
 };
 
 export default function InventoryPage() {
+  const [searchParams] = useSearchParams();
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [search, setSearch] = useState('');
-  const [lowStockOnly, setLowStockOnly] = useState(false);
+  const [lowStockOnly, setLowStockOnly] = useState(
+    () => searchParams.get('low_stock') === 'true'
+  );
 
   // Add / Edit modal state
   const [modalOpen, setModalOpen] = useState(false);

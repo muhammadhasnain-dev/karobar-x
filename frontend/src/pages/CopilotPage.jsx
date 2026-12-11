@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  ScanSearch,
   UserPlus,
   Search,
   Send,
@@ -495,13 +494,8 @@ export default function CopilotPage() {
     if (processing) {
       step2Status = 'active';
     } else if (result?.parsed?.meta) {
-      if (result.parsed.meta.ai_mode === 'bedrock') {
-        step2Status = 'done';
-        step2Detail = 'Bedrock';
-      } else {
-        step2Status = 'warn';
-        step2Detail = 'Fallback';
-      }
+      step2Status = 'done';
+      step2Detail = result.parsed.meta.ai_mode === 'bedrock' ? 'Bedrock' : 'Local';
     }
     const step2 = {
       key: 'ai',
@@ -523,11 +517,15 @@ export default function CopilotPage() {
       ];
     }
 
+    const hasStockIssue = editableLines.some((l) => !l.stock_ok);
     let step3Status = 'pending';
     let step3Detail;
     if (unresolvedItems.length > 0) {
       step3Status = 'warn';
       step3Detail = `${unresolvedItems.length} to review`;
+    } else if (hasStockIssue) {
+      step3Status = 'warn';
+      step3Detail = 'Stock alert';
     } else if (editableLines.length > 0) {
       step3Status = 'done';
     }
@@ -544,12 +542,15 @@ export default function CopilotPage() {
     const verifiedPaisa = rupeesInputToPaisa(verifiedAmountRupees);
     let step5Status = 'pending';
     let step5Detail;
-    if (verifiedPaisa > 0) {
+    if (approvedOrder) {
+      step5Status = 'done';
+      step5Detail = approvedOrder.verified_paid_paisa > 0 ? 'Verified' : 'Udhaar';
+    } else if (verifiedPaisa > 0) {
       step5Status = 'done';
       step5Detail = 'Verified';
     } else if (promisedPaisa !== null && promisedPaisa > 0) {
-      step5Status = 'warn';
-      step5Detail = 'Promised only';
+      step5Status = 'active';
+      step5Detail = 'Verify claim';
     } else if (result) {
       step5Detail = 'Full udhaar';
     }
@@ -775,9 +776,8 @@ export default function CopilotPage() {
                   type="button"
                   disabled={processing || !messageText.trim()}
                   onClick={() => handleProcess()}
-                  className="inline-flex items-center justify-center gap-2 rounded-xl bg-brand hover:bg-brand-dark text-white px-5 py-2.5 text-sm font-semibold shadow-xs disabled:opacity-50 transition-all cursor-pointer"
+                  className="inline-flex items-center justify-center rounded-xl bg-brand hover:bg-brand-dark text-white px-5 py-2.5 text-sm font-semibold shadow-xs disabled:opacity-50 transition-all cursor-pointer"
                 >
-                  <ScanSearch className="w-4 h-4" strokeWidth={1.85} />
                   <span>{processing ? 'Analyzing...' : 'Analyze Message'}</span>
                 </button>
               </div>
@@ -1161,6 +1161,32 @@ export default function CopilotPage() {
                     )}
                   </div>
 
+                  {/* Promised vs. Verified Payment Delta Callout */}
+                  <div className="grid grid-cols-2 gap-2.5">
+                    <div className="rounded-xl border border-warn-line bg-warn-soft/70 p-3">
+                      <p className="text-[10px] font-semibold uppercase tracking-wide text-warn">
+                        Promised (Unverified)
+                      </p>
+                      <p className="mt-0.5 font-mono text-base font-bold tabular-nums whitespace-nowrap text-ink">
+                        {formatPkr(promisedPaisa || 0)}
+                      </p>
+                      <p className="mt-0.5 text-[10px] text-ink-2">
+                        Customer claim · Not credited
+                      </p>
+                    </div>
+                    <div className="rounded-xl border border-ok-line bg-ok-soft/70 p-3">
+                      <p className="text-[10px] font-semibold uppercase tracking-wide text-ok">
+                        Verified Received
+                      </p>
+                      <p className="mt-0.5 font-mono text-base font-bold tabular-nums whitespace-nowrap text-ink">
+                        {formatPkr(rupeesInputToPaisa(verifiedAmountRupees))}
+                      </p>
+                      <p className="mt-0.5 text-[10px] text-ink-2">
+                        Owner confirmed · Counts on approve
+                      </p>
+                    </div>
+                  </div>
+
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                     <div>
                       <label className="block text-[11px] font-semibold text-ink-2 mb-1">
@@ -1282,7 +1308,22 @@ export default function CopilotPage() {
                 {approvedOrder.confirmation_draft && (
                   <section className="rounded-3xl border border-line bg-wa-bg paper-grain p-4 space-y-3">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="text-xs font-bold text-ink">Confirmation draft</span>
+                      <div>
+                        <span className="text-xs font-bold text-ink">
+                          Copyable Customer Receipt Draft
+                        </span>
+                        <div className="mt-1 flex flex-wrap gap-1.5 font-mono text-[10px] tabular-nums">
+                          <span className="rounded-md bg-card border border-line px-1.5 py-0.5 text-ink">
+                            Total {formatPkr(approvedOrder.total_paisa)}
+                          </span>
+                          <span className="rounded-md bg-ok-soft border border-ok-line px-1.5 py-0.5 text-ok">
+                            Verified {formatPkr(approvedOrder.verified_paid_paisa)}
+                          </span>
+                          <span className="rounded-md bg-warn-soft border border-warn-line px-1.5 py-0.5 text-warn">
+                            Udhaar +{formatPkr(approvedOrder.unpaid_paisa)}
+                          </span>
+                        </div>
+                      </div>
                       <div className="flex items-center gap-2">
                         <div className="inline-flex rounded-lg bg-paper-2 p-0.5 text-xs font-semibold">
                           <button
@@ -1308,7 +1349,7 @@ export default function CopilotPage() {
                         <button
                           type="button"
                           onClick={handleCopyDraft}
-                          className="inline-flex items-center gap-1.5 rounded-lg bg-walnut hover:bg-walnut-2 text-gold-soft px-3 py-1.5 text-xs font-semibold transition-colors"
+                          className="inline-flex items-center gap-1.5 rounded-lg bg-walnut hover:bg-walnut-2 text-gold-soft px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer"
                         >
                           {copiedDraft ? (
                             <>
@@ -1318,7 +1359,7 @@ export default function CopilotPage() {
                           ) : (
                             <>
                               <Copy className="w-3.5 h-3.5" />
-                              <span>Copy</span>
+                              <span>Copy Draft</span>
                             </>
                           )}
                         </button>

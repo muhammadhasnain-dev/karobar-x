@@ -27,12 +27,6 @@ export default function Receipt({
     >
       <div className="receipt-edge-top" aria-hidden="true" />
       <div className="bg-card border-x border-line px-5 py-4 font-mono relative">
-        {stamp && (
-          <div className="absolute right-4 bottom-24 z-20">
-            <ApprovalStamp />
-          </div>
-        )}
-
         {/* Receipt Header */}
         <div className="text-center space-y-1 pb-3">
           <p className="text-[11px] font-bold tracking-widest text-ink-2 uppercase">
@@ -47,12 +41,19 @@ export default function Receipt({
             </span>
           </div>
           {subtitle && <p className="text-[11px] text-ink-3">{subtitle}</p>}
+
+          {stamp && (
+            <div className="flex justify-center pt-2 pb-1">
+              <ApprovalStamp />
+            </div>
+          )}
+
           <div className="pt-1 flex flex-wrap items-center justify-between gap-2 text-[11px] text-ink-2">
             <span>
               Customer:{' '}
               <strong className="text-ink">{customerName || 'Not selected'}</strong>
             </span>
-            <span className="text-ink-3">{formatKarachiNow()}</span>
+            <span className="text-ink-3 whitespace-nowrap">{formatKarachiNow()}</span>
           </div>
         </div>
 

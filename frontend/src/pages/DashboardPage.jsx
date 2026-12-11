@@ -10,7 +10,6 @@ import {
 } from 'lucide-react';
 import { api } from '../api/client';
 import PageHeader from '../components/PageHeader';
-import TruckArtBand from '../components/TruckArtBand';
 import CountUp from '../components/CountUp';
 import StatCard from '../components/StatCard';
 import ProofOfAIStrip from '../components/ProofOfAIStrip';
@@ -63,9 +62,8 @@ export default function DashboardPage() {
 
       {dashboard && (
         <>
-          {/* Walnut & Gold Hero Card */}
-          <section className="rounded-3xl bg-walnut text-gold-soft overflow-hidden border border-gold/25 shadow-sm">
-            <TruckArtBand />
+          {/* Walnut & Gold Hero Card (clean subtle border treatment) */}
+          <section className="rounded-3xl bg-walnut text-gold-soft overflow-hidden border border-gold/25 border-t-2 border-t-gold/60 shadow-sm">
             <div className="p-6 sm:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
               <div className="space-y-3">
                 <div className="flex flex-wrap items-center gap-2.5 text-xs text-gold-soft/75">
@@ -103,40 +101,48 @@ export default function DashboardPage() {
             </div>
           </section>
 
-          {/* Four Stat Cards */}
+          {/* Four Stat Cards with Quick Action Deep-Links */}
           <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <StatCard
-              label="Pending approvals"
-              urdu="منظوری باقی"
-              icon={Clock}
-              tone="warn"
-              value={dashboard.pending_approvals}
-              hint="Awaiting owner verification"
-            />
-            <StatCard
-              label="Total udhaar outstanding"
-              urdu="کل ادھار"
-              icon={Wallet}
-              tone="brand"
-              value={<CountUp value={dashboard.total_udhaar_paisa} />}
-              hint="Across active credit accounts"
-            />
-            <StatCard
-              label="Low stock"
-              urdu="کم اسٹاک"
-              icon={AlertTriangle}
-              tone="warn"
-              value={dashboard.low_stock_count}
-              hint="At or below alert threshold"
-            />
-            <StatCard
-              label="Out of stock"
-              urdu="اسٹاک ختم"
-              icon={PackageX}
-              tone="danger"
-              value={dashboard.out_of_stock_count}
-              hint="Requires restock before sale"
-            />
+            <Link to="/orders" className="block focus:outline-none">
+              <StatCard
+                label="Pending approvals"
+                urdu="منظوری باقی"
+                icon={Clock}
+                tone="warn"
+                value={dashboard.pending_approvals}
+                hint="View in Order History →"
+              />
+            </Link>
+            <Link to="/ledger" className="block focus:outline-none">
+              <StatCard
+                label="Total udhaar outstanding"
+                urdu="کل ادھار"
+                icon={Wallet}
+                tone="brand"
+                value={<CountUp value={dashboard.total_udhaar_paisa} />}
+                hint="Open Udhaar Ledger →"
+              />
+            </Link>
+            <Link to="/inventory?low_stock=true" className="block focus:outline-none">
+              <StatCard
+                label="Low stock"
+                urdu="کم اسٹاک"
+                icon={AlertTriangle}
+                tone="warn"
+                value={dashboard.low_stock_count}
+                hint="Filter low stock items →"
+              />
+            </Link>
+            <Link to="/inventory?low_stock=true" className="block focus:outline-none">
+              <StatCard
+                label="Out of stock"
+                urdu="اسٹاک ختم"
+                icon={PackageX}
+                tone="danger"
+                value={dashboard.out_of_stock_count}
+                hint="Restock in Inventory →"
+              />
+            </Link>
           </section>
 
           {/* Top Debtors Khata Rows */}
@@ -178,8 +184,9 @@ export default function DashboardPage() {
                       ? 'bg-warn'
                       : 'bg-ok';
                   return (
-                    <div
+                    <Link
                       key={d.customer_id}
+                      to={`/ledger?customer=${d.customer_id}`}
                       className="px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-paper/60 transition-colors"
                     >
                       <div className="min-w-0">
@@ -191,10 +198,10 @@ export default function DashboardPage() {
 
                       <div className="sm:w-72 space-y-1.5">
                         <div className="flex items-center justify-between font-mono text-xs tabular-nums">
-                          <span className="font-bold text-ink">
+                          <span className="font-bold text-ink whitespace-nowrap">
                             {formatPkr(d.balance_paisa)}
                           </span>
-                          <span className="text-ink-3">
+                          <span className="text-ink-3 whitespace-nowrap">
                             {d.utilization_pct}% of {formatPkr(d.credit_limit_paisa)}
                           </span>
                         </div>
@@ -205,7 +212,7 @@ export default function DashboardPage() {
                           />
                         </div>
                       </div>
-                    </div>
+                    </Link>
                   );
                 })}
               </div>

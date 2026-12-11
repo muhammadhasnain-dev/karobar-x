@@ -83,11 +83,11 @@ export default function UdhaarGuardBanner({ guard }) {
               />
             )}
           </svg>
-          <div className="absolute inset-x-0 bottom-1 text-center">
-            <p className="font-mono text-base font-bold tabular-nums text-ink leading-tight">
+          <div className="absolute inset-x-0 bottom-1 text-center px-1">
+            <p className="font-mono text-sm sm:text-base font-bold tabular-nums whitespace-nowrap text-ink leading-tight">
               {formatPkr(after)}
             </p>
-            <p className="text-[10px] text-ink-3 tabular-nums">
+            <p className="text-[10px] text-ink-3 tabular-nums whitespace-nowrap">
               of {formatPkr(limit)} limit
             </p>
           </div>
@@ -106,18 +106,24 @@ export default function UdhaarGuardBanner({ guard }) {
 
           <p className="text-xs sm:text-sm text-ink leading-snug">{guard.message}</p>
 
-          <div className="grid grid-cols-3 gap-2 pt-1 border-t border-line/70 font-mono text-xs tabular-nums">
-            <div>
+          <div className="grid grid-cols-3 gap-2 pt-1.5 border-t border-line/70 font-mono text-[11px] sm:text-xs tabular-nums">
+            <div className="min-w-0">
               <p className="text-[10px] font-sans text-ink-3">Before</p>
-              <p className="font-bold text-ink">{formatPkr(guard.balance_before_paisa)}</p>
+              <p className="font-bold text-ink whitespace-nowrap">
+                {formatPkr(guard.balance_before_paisa)}
+              </p>
             </div>
-            <div>
+            <div className="min-w-0">
               <p className="text-[10px] font-sans text-ink-3">This order</p>
-              <p className="font-bold text-ink">{formatPkr(guard.order_unpaid_paisa)}</p>
+              <p className="font-bold text-ink whitespace-nowrap">
+                {formatPkr(guard.order_unpaid_paisa)}
+              </p>
             </div>
-            <div>
+            <div className="min-w-0">
               <p className="text-[10px] font-sans text-ink-3">After</p>
-              <p className="font-bold text-ink">{formatPkr(guard.balance_after_paisa)}</p>
+              <p className="font-bold text-ink whitespace-nowrap">
+                {formatPkr(guard.balance_after_paisa)}
+              </p>
             </div>
           </div>
 

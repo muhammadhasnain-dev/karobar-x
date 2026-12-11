@@ -12,13 +12,45 @@ import {
   X,
 } from 'lucide-react';
 import { api } from '../api/client';
+import TruckArtBand from './TruckArtBand';
 
 const NAV_ITEMS = [
-  { to: '/', label: 'AI Copilot', shortLabel: 'Copilot', icon: Sparkles, end: true },
-  { to: '/dashboard', label: 'Dashboard', shortLabel: 'Home', icon: LayoutDashboard },
-  { to: '/inventory', label: 'Inventory', shortLabel: 'Stock', icon: Package },
-  { to: '/ledger', label: 'Udhaar Ledger', shortLabel: 'Udhaar', icon: BookOpen },
-  { to: '/orders', label: 'Order History', shortLabel: 'Orders', icon: ReceiptText },
+  {
+    to: '/',
+    label: 'AI Copilot',
+    urdu: 'آپ کا AI منشی',
+    shortLabel: 'Copilot',
+    icon: Sparkles,
+    end: true,
+  },
+  {
+    to: '/dashboard',
+    label: 'Dashboard',
+    urdu: 'آج کا حساب',
+    shortLabel: 'Home',
+    icon: LayoutDashboard,
+  },
+  {
+    to: '/inventory',
+    label: 'Inventory',
+    urdu: 'اسٹاک',
+    shortLabel: 'Stock',
+    icon: Package,
+  },
+  {
+    to: '/ledger',
+    label: 'Udhaar Ledger',
+    urdu: 'ادھار کھاتہ',
+    shortLabel: 'Udhaar',
+    icon: BookOpen,
+  },
+  {
+    to: '/orders',
+    label: 'Order History',
+    urdu: 'آرڈرز',
+    shortLabel: 'Orders',
+    icon: ReceiptText,
+  },
 ];
 
 export default function Layout() {
@@ -41,40 +73,42 @@ export default function Layout() {
   const isBedrock = health?.ai?.mode === 'bedrock';
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#F8F7F4] text-[#18181B]">
-      {/* Persistent Synthetic Data Banner (Frontend Rule 3) */}
-      <div className="no-print sticky top-0 z-40 bg-[#FFFBEB] border-b border-[#FDE68A] px-4 py-1.5 text-center text-xs font-medium text-[#92400E] flex items-center justify-center gap-2">
-        <ShieldAlert className="w-3.5 h-3.5 shrink-0 text-[#D97706]" />
+    <div className="min-h-screen flex flex-col bg-paper paper-grain text-ink">
+      {/* Persistent Synthetic Data Banner */}
+      <div className="no-print sticky top-0 z-40 bg-walnut border-b border-gold/20 px-4 py-1.5 text-center text-[11px] font-medium tracking-wide text-gold-soft flex items-center justify-center gap-2">
+        <ShieldAlert className="w-3.5 h-3.5 shrink-0 text-gold" />
         <span>Demo Mode - Sample/Synthetic Business Data</span>
       </div>
 
       <div className="flex flex-1 min-h-0">
-        {/* Desktop Claude-style Warm Sidebar */}
-        <aside className="no-print hidden md:flex md:w-64 lg:w-68 shrink-0 flex-col bg-[#F1EFE9] border-r border-[#E6E4DD] sticky top-[31px] h-[calc(100vh-31px)]">
-          <div className="p-5 border-b border-[#E6E4DD]">
+        {/* Desktop Walnut & Gold Leather Khata Sidebar */}
+        <aside className="no-print hidden md:flex md:w-72 shrink-0 flex-col bg-walnut bg-[radial-gradient(circle_at_top_left,rgba(217,164,65,0.08),transparent_55%)] border-r border-gold/20 sticky top-[30px] h-[calc(100vh-30px)]">
+          <TruckArtBand />
+
+          <div className="p-5 border-b border-gold/15">
             <div className="flex items-center gap-3">
-              <div className="w-9 h-9 rounded-xl bg-[#0F4C5C] flex items-center justify-center text-[#FAF8F5] font-bold text-sm shadow-xs">
+              <div className="w-10 h-10 rounded-xl bg-walnut-2 border border-gold/50 flex items-center justify-center text-gold font-display font-bold text-base shadow-xs">
                 KX
               </div>
               <div className="min-w-0">
-                <h1 className="text-base font-bold tracking-tight text-[#18181B] leading-tight">
+                <h1 className="font-display text-xl font-semibold tracking-tight text-gold-soft leading-tight">
                   Karobar X
                 </h1>
-                <p className="text-[11px] text-[#57534E] truncate">
+                <p className="text-[11px] text-gold-soft/60 truncate">
                   Har Dukaan Ka Apna AI Manager
                 </p>
               </div>
             </div>
 
-            <div className="mt-4 flex items-center gap-2 rounded-lg bg-[#FFFFFF] border border-[#E6E4DD] px-3 py-2 text-xs text-[#44403C]">
-              <Store className="w-3.5 h-3.5 text-[#0F4C5C] shrink-0" />
+            <div className="mt-4 flex items-center gap-2 rounded-xl bg-walnut-2 border border-gold/15 px-3 py-2 text-xs text-gold-soft">
+              <Store className="w-3.5 h-3.5 text-gold shrink-0" />
               <span className="font-medium truncate">
                 {health?.shop_name || 'Demo General Store'}
               </span>
             </div>
           </div>
 
-          <nav className="flex-1 p-3 space-y-1 overflow-y-auto" aria-label="Primary navigation">
+          <nav className="flex-1 p-3 space-y-1.5 overflow-y-auto" aria-label="Primary navigation">
             {NAV_ITEMS.map((item) => {
               const Icon = item.icon;
               return (
@@ -83,37 +117,60 @@ export default function Layout() {
                   to={item.to}
                   end={item.end}
                   className={({ isActive }) =>
-                    `flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all duration-150 ${
+                    `relative flex items-center gap-3 px-3.5 py-2.5 rounded-xl transition-all duration-150 ${
                       isActive
-                        ? 'bg-[#18181B] text-[#FAF8F5] shadow-xs'
-                        : 'text-[#44403C] hover:bg-[#E7E4DC]/70 hover:text-[#18181B]'
+                        ? 'bg-paper text-ink shadow-xs before:content-[""] before:absolute before:left-0 before:top-2 before:bottom-2 before:w-1 before:rounded-r before:bg-gold'
+                        : 'text-gold-soft/75 hover:bg-walnut-2 hover:text-gold-soft'
                     }`
                   }
                 >
-                  <Icon className="w-4 h-4 shrink-0" />
-                  <span>{item.label}</span>
+                  {({ isActive }) => (
+                    <>
+                      <Icon
+                        className={`w-4 h-4 shrink-0 ${
+                          isActive ? 'text-brand' : 'text-gold/80'
+                        }`}
+                      />
+                      <div className="min-w-0 flex-1">
+                        <span className="block text-sm font-semibold leading-tight">
+                          {item.label}
+                        </span>
+                        <span
+                          dir="rtl"
+                          className={`block font-nastaliq text-[11px] ${
+                            isActive ? 'text-ink-3' : 'text-gold-soft/55'
+                          }`}
+                        >
+                          {item.urdu}
+                        </span>
+                      </div>
+                    </>
+                  )}
                 </NavLink>
               );
             })}
           </nav>
 
           {/* Sidebar AI Status Footer */}
-          <div className="p-4 border-t border-[#E6E4DD]">
-            <div className="rounded-xl bg-[#FFFFFF] border border-[#E6E4DD] p-3 text-xs">
+          <div className="p-4 border-t border-gold/15">
+            <div className="rounded-xl bg-walnut-2 border border-gold/15 p-3 text-xs">
               <div className="flex items-center gap-2">
-                <span
-                  className={`w-2 h-2 rounded-full ${
-                    isBedrock ? 'bg-[#059669]' : 'bg-[#D97706]'
-                  }`}
-                />
-                <span className="font-semibold text-[#18181B]">
-                  {isBedrock ? 'Amazon Bedrock' : 'Local Fallback'}
+                <span className="relative flex h-2.5 w-2.5">
+                  {isBedrock && (
+                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#22C55E] opacity-75" />
+                  )}
+                  <span
+                    className={`relative inline-flex rounded-full h-2.5 w-2.5 ${
+                      isBedrock ? 'bg-[#22C55E]' : 'bg-gold'
+                    }`}
+                  />
+                </span>
+                <span className="font-semibold text-gold-soft">
+                  {isBedrock ? 'Amazon Bedrock' : 'Local fallback'}
                 </span>
               </div>
-              <p className="mt-1 text-[11px] text-[#78716C] truncate">
-                {isBedrock
-                  ? health?.ai?.model_id || 'Connected'
-                  : 'Deterministic local parser active'}
+              <p className="mt-1 font-mono text-[11px] text-gold-soft/60 truncate">
+                {health?.ai?.model_id || 'Deterministic parser active'}
               </p>
             </div>
           </div>
@@ -121,31 +178,36 @@ export default function Layout() {
 
         {/* Main Content Area */}
         <div className="flex-1 flex flex-col min-w-0">
-          {/* Mobile Top Bar */}
-          <header className="no-print md:hidden flex items-center justify-between px-4 py-3 bg-[#F1EFE9] border-b border-[#E6E4DD]">
-            <div className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-lg bg-[#0F4C5C] flex items-center justify-center text-[#FAF8F5] font-bold text-xs">
-                KX
+          {/* Mobile Walnut Top Bar */}
+          <header className="no-print md:hidden bg-walnut border-b border-gold/20">
+            <TruckArtBand />
+            <div className="flex items-center justify-between px-4 py-3">
+              <div className="flex items-center gap-2.5">
+                <div className="w-8 h-8 rounded-lg bg-walnut-2 border border-gold/50 flex items-center justify-center text-gold font-display font-bold text-xs">
+                  KX
+                </div>
+                <div>
+                  <p className="font-display text-base font-semibold text-gold-soft leading-none">
+                    Karobar X
+                  </p>
+                  <p className="text-[11px] text-gold-soft/65 mt-0.5">
+                    {health?.shop_name || 'Demo General Store'}
+                  </p>
+                </div>
               </div>
-              <div>
-                <p className="text-sm font-bold text-[#18181B] leading-none">Karobar X</p>
-                <p className="text-[11px] text-[#57534E] mt-0.5">
-                  {health?.shop_name || 'Demo General Store'}
-                </p>
-              </div>
+              <button
+                type="button"
+                onClick={() => setMobileMenuOpen((v) => !v)}
+                className="p-2 rounded-lg border border-gold/25 bg-walnut-2 text-gold-soft"
+                aria-label="Toggle menu"
+              >
+                {mobileMenuOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
+              </button>
             </div>
-            <button
-              type="button"
-              onClick={() => setMobileMenuOpen((v) => !v)}
-              className="p-2 rounded-lg border border-[#E6E4DD] bg-[#FFFFFF] text-[#18181B]"
-              aria-label="Toggle menu"
-            >
-              {mobileMenuOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
-            </button>
           </header>
 
           {mobileMenuOpen && (
-            <div className="no-print md:hidden bg-[#F1EFE9] border-b border-[#E6E4DD] px-4 py-3 space-y-1 animate-fade-up">
+            <div className="no-print md:hidden bg-walnut border-b border-gold/20 px-4 py-3 space-y-1 animate-fade-up">
               {NAV_ITEMS.map((item) => {
                 const Icon = item.icon;
                 return (
@@ -155,22 +217,27 @@ export default function Layout() {
                     end={item.end}
                     onClick={() => setMobileMenuOpen(false)}
                     className={({ isActive }) =>
-                      `flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium ${
+                      `flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-semibold ${
                         isActive
-                          ? 'bg-[#18181B] text-[#FAF8F5]'
-                          : 'text-[#44403C] hover:bg-[#E7E4DC]'
+                          ? 'bg-paper text-ink'
+                          : 'text-gold-soft/80 hover:bg-walnut-2'
                       }`
                     }
                   >
-                    <Icon className="w-4 h-4" />
-                    <span>{item.label}</span>
+                    <span className="flex items-center gap-3">
+                      <Icon className="w-4 h-4" />
+                      <span>{item.label}</span>
+                    </span>
+                    <span dir="rtl" className="font-nastaliq text-xs opacity-75">
+                      {item.urdu}
+                    </span>
                   </NavLink>
                 );
               })}
             </div>
           )}
 
-          <main className="flex-1 w-full max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-6 pb-24 md:pb-10">
+          <main className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 pb-24 md:pb-10">
             <Outlet />
           </main>
         </div>
@@ -178,7 +245,7 @@ export default function Layout() {
 
       {/* Mobile Bottom Tab Bar */}
       <nav
-        className="no-print md:hidden fixed bottom-0 inset-x-0 z-40 bg-[#FFFFFF]/95 backdrop-blur border-t border-[#E6E4DD] grid grid-cols-5"
+        className="no-print md:hidden fixed bottom-0 inset-x-0 z-40 bg-card/95 backdrop-blur border-t border-line grid grid-cols-5"
         aria-label="Mobile bottom navigation"
       >
         {NAV_ITEMS.map((item) => {
@@ -189,13 +256,23 @@ export default function Layout() {
               to={item.to}
               end={item.end}
               className={({ isActive }) =>
-                `flex flex-col items-center justify-center py-2.5 text-[11px] font-medium transition-colors ${
-                  isActive ? 'text-[#0F4C5C] font-semibold' : 'text-[#78716C]'
+                `relative flex flex-col items-center justify-center py-2.5 text-[11px] font-medium transition-colors ${
+                  isActive ? 'text-brand font-semibold' : 'text-ink-3'
                 }`
               }
             >
-              <Icon className="w-5 h-5 mb-0.5" />
-              <span>{item.shortLabel}</span>
+              {({ isActive }) => (
+                <>
+                  {isActive && (
+                    <span
+                      aria-hidden="true"
+                      className="absolute top-0 inset-x-3 h-[2px] rounded-b bg-brand"
+                    />
+                  )}
+                  <Icon className="w-5 h-5 mb-0.5" />
+                  <span>{item.shortLabel}</span>
+                </>
+              )}
             </NavLink>
           );
         })}

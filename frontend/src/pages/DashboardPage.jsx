@@ -1,14 +1,18 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  TrendingUp,
   Clock,
   Wallet,
   AlertTriangle,
+  PackageX,
   ArrowRight,
   Sparkles,
 } from 'lucide-react';
 import { api } from '../api/client';
+import PageHeader from '../components/PageHeader';
+import TruckArtBand from '../components/TruckArtBand';
+import CountUp from '../components/CountUp';
+import StatCard from '../components/StatCard';
 import ProofOfAIStrip from '../components/ProofOfAIStrip';
 import { EmptyState, ErrorBanner, LoadingSkeleton } from '../components/UIPrimitives';
 import { formatPkr } from '../utils/format';
@@ -41,7 +45,7 @@ export default function DashboardPage() {
   if (loading) {
     return (
       <div className="space-y-6">
-        <div className="h-8 w-44 rounded-lg bg-[#EAE7DF] animate-pulse" />
+        <div className="h-10 w-56 rounded-xl animate-shimmer border border-line" />
         <LoadingSkeleton rows={4} />
       </div>
     );
@@ -49,104 +53,106 @@ export default function DashboardPage() {
 
   return (
     <div className="space-y-6 animate-fade-up">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h2 className="text-2xl font-bold tracking-tight text-[#18181B]">
-            Shop Dashboard
-          </h2>
-          <p className="mt-1 text-sm text-[#57534E]">
-            Live overview for {health?.shop_name || 'Demo General Store'} ({dashboard?.today_date_karachi || 'Today'}, Asia/Karachi).
-          </p>
-        </div>
-
-        <Link
-          to="/"
-          className="inline-flex items-center gap-2 rounded-xl bg-[#18181B] hover:bg-[#27272A] text-[#FAF8F5] px-4 py-2.5 text-xs font-semibold transition-colors"
-        >
-          <Sparkles className="w-3.5 h-3.5" />
-          <span>Open AI Copilot</span>
-        </Link>
-      </div>
+      <PageHeader
+        title="Shop Dashboard"
+        urdu="آج کا حساب"
+        description={`Daily summary for ${health?.shop_name || 'Demo General Store'} in Asia/Karachi time.`}
+      />
 
       <ErrorBanner message={error} onDismiss={() => setError('')} />
 
-      {/* Proof-of-AI Strip from /health */}
-      {health?.ai && <ProofOfAIStrip healthAi={health.ai} />}
-
       {dashboard && (
         <>
-          {/* Stat Cards */}
-          <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <div className="rounded-2xl bg-[#FFFFFF] border border-[#E6E4DD] p-4 shadow-xs">
-              <div className="flex items-center justify-between text-xs font-semibold text-[#57534E]">
-                <span>Today Approved Sales</span>
-                <TrendingUp className="w-4 h-4 text-[#059669]" />
-              </div>
-              <p className="mt-2.5 text-2xl font-bold tabular-nums text-[#18181B]">
-                {formatPkr(dashboard.today_sales_paisa)}
-              </p>
-              <p className="mt-1 text-xs text-[#78716C]">
-                {dashboard.today_approved_orders} approved order
-                {dashboard.today_approved_orders === 1 ? '' : 's'} today
-              </p>
-            </div>
+          {/* Walnut & Gold Hero Card */}
+          <section className="rounded-3xl bg-walnut text-gold-soft overflow-hidden border border-gold/25 shadow-sm">
+            <TruckArtBand />
+            <div className="p-6 sm:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+              <div className="space-y-3">
+                <div className="flex flex-wrap items-center gap-2.5 text-xs text-gold-soft/75">
+                  <span className="font-semibold text-gold">
+                    Assalam-o-Alaikum, {health?.shop_name || 'Demo General Store'}
+                  </span>
+                  <span>·</span>
+                  <span className="font-mono">{dashboard.today_date_karachi}</span>
+                </div>
 
-            <div className="rounded-2xl bg-[#FFFFFF] border border-[#E6E4DD] p-4 shadow-xs">
-              <div className="flex items-center justify-between text-xs font-semibold text-[#57534E]">
-                <span>Pending Approvals</span>
-                <Clock className="w-4 h-4 text-[#D97706]" />
+                <div>
+                  <p className="text-xs uppercase tracking-wider font-semibold text-gold-soft/70">
+                    Today&apos;s approved sales
+                  </p>
+                  <div className="mt-1 font-display text-4xl sm:text-5xl font-semibold text-white">
+                    <CountUp value={dashboard.today_sales_paisa} />
+                  </div>
+                  <p className="mt-1.5 text-xs text-gold-soft/75">
+                    {dashboard.today_approved_orders} approved order
+                    {dashboard.today_approved_orders === 1 ? '' : 's'} today
+                  </p>
+                </div>
               </div>
-              <p className="mt-2.5 text-2xl font-bold tabular-nums text-[#18181B]">
-                {dashboard.pending_approvals}
-              </p>
-              <p className="mt-1 text-xs text-[#78716C]">
-                Awaiting owner verification
-              </p>
-            </div>
 
-            <div className="rounded-2xl bg-[#FFFFFF] border border-[#E6E4DD] p-4 shadow-xs">
-              <div className="flex items-center justify-between text-xs font-semibold text-[#57534E]">
-                <span>Total Udhaar</span>
-                <Wallet className="w-4 h-4 text-[#0F4C5C]" />
+              <div className="flex flex-col sm:flex-row lg:flex-col items-start sm:items-center lg:items-end gap-3">
+                {health?.ai && <ProofOfAIStrip healthAi={health.ai} />}
+                <Link
+                  to="/"
+                  className="inline-flex items-center gap-2 rounded-xl bg-gold hover:brightness-105 text-walnut px-5 py-3 text-sm font-bold shadow-xs transition-all"
+                >
+                  <Sparkles className="w-4 h-4" />
+                  <span>Open AI Copilot</span>
+                </Link>
               </div>
-              <p className="mt-2.5 text-2xl font-bold tabular-nums text-[#18181B]">
-                {formatPkr(dashboard.total_udhaar_paisa)}
-              </p>
-              <p className="mt-1 text-xs text-[#78716C]">
-                Across active credit accounts
-              </p>
-            </div>
-
-            <div className="rounded-2xl bg-[#FFFFFF] border border-[#E6E4DD] p-4 shadow-xs">
-              <div className="flex items-center justify-between text-xs font-semibold text-[#57534E]">
-                <span>Stock Alerts</span>
-                <AlertTriangle className="w-4 h-4 text-[#DC2626]" />
-              </div>
-              <p className="mt-2.5 text-2xl font-bold tabular-nums text-[#18181B]">
-                {dashboard.low_stock_count} low · {dashboard.out_of_stock_count} out
-              </p>
-              <Link
-                to="/inventory"
-                className="mt-1 inline-flex items-center gap-1 text-xs font-semibold text-[#0F4C5C] hover:underline"
-              >
-                <span>Check inventory</span>
-                <ArrowRight className="w-3 h-3" />
-              </Link>
             </div>
           </section>
 
-          {/* Top Debtors List */}
-          <section className="rounded-2xl bg-[#FFFFFF] border border-[#E6E4DD] overflow-hidden shadow-xs">
-            <div className="px-5 py-4 border-b border-[#EFECE6] flex items-center justify-between">
+          {/* Four Stat Cards */}
+          <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <StatCard
+              label="Pending approvals"
+              urdu="منظوری باقی"
+              icon={Clock}
+              tone="warn"
+              value={dashboard.pending_approvals}
+              hint="Awaiting owner verification"
+            />
+            <StatCard
+              label="Total udhaar outstanding"
+              urdu="کل ادھار"
+              icon={Wallet}
+              tone="brand"
+              value={<CountUp value={dashboard.total_udhaar_paisa} />}
+              hint="Across active credit accounts"
+            />
+            <StatCard
+              label="Low stock"
+              urdu="کم اسٹاک"
+              icon={AlertTriangle}
+              tone="warn"
+              value={dashboard.low_stock_count}
+              hint="At or below alert threshold"
+            />
+            <StatCard
+              label="Out of stock"
+              urdu="اسٹاک ختم"
+              icon={PackageX}
+              tone="danger"
+              value={dashboard.out_of_stock_count}
+              hint="Requires restock before sale"
+            />
+          </section>
+
+          {/* Top Debtors Khata Rows */}
+          <section className="rounded-3xl bg-card border border-line overflow-hidden shadow-2xs">
+            <div className="px-5 py-4 border-b border-line flex items-center justify-between">
               <div>
-                <h3 className="text-sm font-bold text-[#18181B]">Top Udhaar Accounts</h3>
-                <p className="text-xs text-[#78716C]">
+                <h3 className="font-display text-lg font-semibold text-ink">
+                  Top Udhaar Accounts
+                </h3>
+                <p className="text-xs text-ink-3">
                   Customers with the highest outstanding credit balances
                 </p>
               </div>
               <Link
                 to="/ledger"
-                className="inline-flex items-center gap-1 text-xs font-semibold text-[#0F4C5C] hover:underline"
+                className="inline-flex items-center gap-1.5 text-xs font-semibold text-brand hover:underline"
               >
                 <span>Open Ledger</span>
                 <ArrowRight className="w-3.5 h-3.5" />
@@ -157,39 +163,42 @@ export default function DashboardPage() {
               <div className="p-6">
                 <EmptyState
                   title="No outstanding udhaar"
+                  urdu="کھاتہ صاف ہے"
                   description="All customer accounts are currently settled."
                 />
               </div>
             ) : (
-              <div className="divide-y divide-[#EFECE6]">
+              <div className="divide-y divide-line">
                 {dashboard.top_debtors.map((d) => {
                   const pct = Math.min(100, d.utilization_pct);
                   const barColor =
                     d.utilization_pct > 100
-                      ? 'bg-[#DC2626]'
+                      ? 'bg-danger'
                       : d.utilization_pct >= 80
-                      ? 'bg-[#D97706]'
-                      : 'bg-[#059669]';
+                      ? 'bg-warn'
+                      : 'bg-ok';
                   return (
                     <div
                       key={d.customer_id}
-                      className="px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-[#FAF9F6] transition-colors"
+                      className="px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-paper/60 transition-colors"
                     >
                       <div className="min-w-0">
-                        <p className="text-sm font-semibold text-[#18181B]">{d.customer_name}</p>
-                        <p className="text-xs text-[#78716C]">{d.phone || 'No phone on file'}</p>
+                        <p className="text-sm font-semibold text-ink">{d.customer_name}</p>
+                        <p className="font-mono text-xs text-ink-3">
+                          {d.phone || 'No phone on file'}
+                        </p>
                       </div>
 
-                      <div className="sm:w-64 space-y-1.5">
-                        <div className="flex items-center justify-between text-xs tabular-nums">
-                          <span className="font-bold text-[#18181B]">
+                      <div className="sm:w-72 space-y-1.5">
+                        <div className="flex items-center justify-between font-mono text-xs tabular-nums">
+                          <span className="font-bold text-ink">
                             {formatPkr(d.balance_paisa)}
                           </span>
-                          <span className="text-[#78716C]">
+                          <span className="text-ink-3">
                             {d.utilization_pct}% of {formatPkr(d.credit_limit_paisa)}
                           </span>
                         </div>
-                        <div className="h-2 rounded-full bg-[#EFECE6] overflow-hidden">
+                        <div className="h-2 rounded-full bg-paper-2 overflow-hidden">
                           <div
                             className={`h-full rounded-full transition-all ${barColor}`}
                             style={{ width: `${pct}%` }}

@@ -9,6 +9,7 @@ import {
   CheckCircle2,
 } from 'lucide-react';
 import { api } from '../api/client';
+import PageHeader from '../components/PageHeader';
 import { EmptyState, ErrorBanner, LoadingSkeleton } from '../components/UIPrimitives';
 import {
   createIdempotencyKey,
@@ -143,14 +144,23 @@ export default function LedgerPage() {
     }
   }
 
+  const limitPct = ledger
+    ? ledger.credit_limit_paisa > 0
+      ? Math.round((ledger.balance_paisa / ledger.credit_limit_paisa) * 100)
+      : ledger.balance_paisa > 0
+      ? 100
+      : 0
+    : 0;
+  const limitBarCls =
+    limitPct > 100 ? 'bg-danger' : limitPct >= 80 ? 'bg-warn' : 'bg-ok';
+
   return (
     <div className="space-y-6 animate-fade-up">
-      <div>
-        <h2 className="text-2xl font-bold tracking-tight text-[#18181B]">Udhaar Ledger</h2>
-        <p className="mt-1 text-sm text-[#57534E]">
-          Append-only customer credit accounts. Only verified repayments reduce balances.
-        </p>
-      </div>
+      <PageHeader
+        title="Udhaar Ledger"
+        urdu="ادھار کھاتہ"
+        description="Append-only customer credit register. Only verified repayments reduce balances."
+      />
 
       <ErrorBanner message={error} onDismiss={() => setError('')} />
 
@@ -158,12 +168,12 @@ export default function LedgerPage() {
         <LoadingSkeleton rows={5} />
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-          {/* Customer List Column */}
-          <aside className="lg:col-span-5 rounded-2xl bg-[#FFFFFF] border border-[#E6E4DD] overflow-hidden shadow-xs">
-            <div className="px-4 py-3 border-b border-[#EFECE6] bg-[#FAF9F6] text-xs font-bold uppercase tracking-wide text-[#57534E]">
-              Customers ({customers.length})
+          {/* Customer Index Tabs Column */}
+          <aside className="lg:col-span-5 rounded-3xl bg-card border border-line overflow-hidden shadow-2xs">
+            <div className="px-4 py-3 border-b border-line bg-paper-2 text-xs font-bold uppercase tracking-wide text-ink-2">
+              Customer Index ({customers.length})
             </div>
-            <div className="divide-y divide-[#EFECE6] max-h-[600px] overflow-y-auto">
+            <div className="divide-y divide-line max-h-[620px] overflow-y-auto">
               {customers.map((c) => {
                 const isSelected = c.id === selectedId;
                 const pct =
@@ -173,31 +183,29 @@ export default function LedgerPage() {
                     ? 100
                     : 0;
                 const barCls =
-                  pct > 100
-                    ? 'bg-[#DC2626]'
-                    : pct >= 80
-                    ? 'bg-[#D97706]'
-                    : 'bg-[#059669]';
+                  pct > 100 ? 'bg-danger' : pct >= 80 ? 'bg-warn' : 'bg-ok';
                 return (
                   <button
                     key={c.id}
                     type="button"
                     onClick={() => setSelectedId(c.id)}
-                    className={`w-full text-left px-4 py-3.5 transition-colors ${
-                      isSelected ? 'bg-[#F1EFE9]' : 'hover:bg-[#FAF9F6]'
+                    className={`relative w-full text-left px-4 py-3.5 transition-colors ${
+                      isSelected
+                        ? 'bg-paper before:content-[""] before:absolute before:left-0 before:top-2 before:bottom-2 before:w-1 before:rounded-r before:bg-gold'
+                        : 'hover:bg-paper/60'
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <p className="text-sm font-semibold text-[#18181B]">{c.name}</p>
-                      <span className="text-sm font-bold tabular-nums text-[#18181B]">
+                      <p className="text-sm font-semibold text-ink">{c.name}</p>
+                      <span className="font-mono text-sm font-bold tabular-nums text-ink">
                         {formatPkr(c.balance_paisa)}
                       </span>
                     </div>
-                    <div className="mt-1 flex items-center justify-between text-[11px] text-[#78716C] tabular-nums">
+                    <div className="mt-1 flex items-center justify-between font-mono text-[11px] text-ink-3 tabular-nums">
                       <span>{c.phone || 'No phone'}</span>
                       <span>Limit {formatPkr(c.credit_limit_paisa)}</span>
                     </div>
-                    <div className="mt-2 h-1.5 rounded-full bg-[#EFECE6] overflow-hidden">
+                    <div className="mt-2 h-1.5 rounded-full bg-paper-2 overflow-hidden">
                       <div
                         className={`h-full rounded-full ${barCls}`}
                         style={{ width: `${Math.min(100, Math.max(0, pct))}%` }}
@@ -209,67 +217,78 @@ export default function LedgerPage() {
             </div>
           </aside>
 
-          {/* Selected Customer Detail Column */}
+          {/* Selected Customer Khata Register Column */}
           <div className="lg:col-span-7 space-y-5">
             {loadingLedger ? (
               <LoadingSkeleton rows={4} />
             ) : !ledger ? (
               <EmptyState
                 title="Select a customer"
-                description="Choose a customer from the left to view their udhaar ledger and record repayments."
+                urdu="گاہک منتخب کریں"
+                description="Choose a customer from the index to view their udhaar ledger and record repayments."
               />
             ) : (
               <>
-                {/* Account Summary + Reminder Button */}
-                <section className="rounded-2xl bg-[#FFFFFF] border border-[#E6E4DD] p-5 shadow-xs space-y-4">
+                {/* Account Summary + Limit Meter + Reminder */}
+                <section className="rounded-3xl bg-card border border-line p-5 shadow-2xs space-y-4">
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div>
-                      <h3 className="text-lg font-bold text-[#18181B]">
+                      <h3 className="font-display text-2xl font-semibold text-ink">
                         {ledger.customer_name}
                       </h3>
-                      <p className="text-xs text-[#78716C]">
-                        {ledger.phone || 'No phone'} · Credit Limit{' '}
-                        {formatPkr(ledger.credit_limit_paisa)}
+                      <p className="font-mono text-xs text-ink-3 mt-0.5">
+                        {ledger.phone || 'No phone'} · Limit {formatPkr(ledger.credit_limit_paisa)}
                       </p>
                     </div>
                     <div className="text-right tabular-nums">
-                      <p className="text-xs text-[#78716C]">Current Balance</p>
-                      <p className="text-2xl font-bold text-[#18181B]">
+                      <p className="text-xs text-ink-3">Current Balance</p>
+                      <p className="font-display text-4xl font-semibold text-ink">
                         {formatPkr(ledger.balance_paisa)}
                       </p>
                     </div>
                   </div>
 
-                  {/* Stretch: Templated Reminder Draft */}
-                  <div className="pt-3 border-t border-[#EFECE6] space-y-3">
+                  <div className="space-y-1">
+                    <div className="flex justify-between text-[11px] font-mono text-ink-3 tabular-nums">
+                      <span>Credit utilization</span>
+                      <span>{limitPct}%</span>
+                    </div>
+                    <div className="h-2 rounded-full bg-paper-2 overflow-hidden">
+                      <div
+                        className={`h-full rounded-full transition-all ${limitBarCls}`}
+                        style={{ width: `${Math.min(100, Math.max(0, limitPct))}%` }}
+                      />
+                    </div>
+                  </div>
+
+                  {/* Reminder Draft Section */}
+                  <div className="pt-3 border-t border-line space-y-3">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="text-xs text-[#57534E]">
-                        Need to follow up? Generate a templated reminder to copy manually.
+                      <span className="text-xs text-ink-2">
+                        Generate a templated reminder to copy manually.
                       </span>
                       <button
                         type="button"
                         disabled={loadingReminder}
                         onClick={handleGenerateReminder}
-                        className="inline-flex items-center gap-1.5 rounded-xl border border-[#E6E4DD] bg-[#FAF9F6] hover:bg-[#F1EFE9] px-3.5 py-2 text-xs font-semibold text-[#18181B] disabled:opacity-50 transition-colors"
+                        className="inline-flex items-center gap-1.5 rounded-xl border border-line bg-paper hover:bg-paper-2 px-3.5 py-2 text-xs font-semibold text-ink disabled:opacity-50 transition-colors"
                       >
-                        <MessageSquareText className="w-3.5 h-3.5 text-[#0F4C5C]" />
-                        <span>
-                          {loadingReminder ? 'Generating...' : 'Reminder Draft'}
-                        </span>
+                        <MessageSquareText className="w-3.5 h-3.5 text-brand" />
+                        <span>{loadingReminder ? 'Generating...' : 'Reminder Draft'}</span>
                       </button>
                     </div>
 
                     {reminder && (
-                      <div className="rounded-xl bg-[#FAF9F6] border border-[#E6E4DD] p-3.5 space-y-2.5 animate-fade-up">
+                      <div className="rounded-2xl bg-wa-bg paper-grain border border-line p-4 space-y-3 animate-fade-up">
                         <div className="flex items-center justify-between gap-2">
-                          <div className="inline-flex rounded-lg bg-[#EAE7DF] p-0.5 text-xs font-semibold">
+                          <div className="inline-flex rounded-lg bg-paper-2 p-0.5 text-xs font-semibold">
                             <button
                               type="button"
                               onClick={() => setReminderTab('roman_ur')}
                               className={`px-2.5 py-1 rounded-md ${
                                 reminderTab === 'roman_ur'
-                                  ? 'bg-[#FFFFFF] text-[#18181B]'
-                                  : 'text-[#57534E]'
+                                  ? 'bg-card text-ink shadow-2xs'
+                                  : 'text-ink-2'
                               }`}
                             >
                               Roman Urdu
@@ -279,8 +298,8 @@ export default function LedgerPage() {
                               onClick={() => setReminderTab('en')}
                               className={`px-2.5 py-1 rounded-md ${
                                 reminderTab === 'en'
-                                  ? 'bg-[#FFFFFF] text-[#18181B]'
-                                  : 'text-[#57534E]'
+                                  ? 'bg-card text-ink shadow-2xs'
+                                  : 'text-ink-2'
                               }`}
                             >
                               English
@@ -289,11 +308,11 @@ export default function LedgerPage() {
                           <button
                             type="button"
                             onClick={handleCopyReminder}
-                            className="inline-flex items-center gap-1 rounded-lg bg-[#18181B] text-white px-3 py-1.5 text-xs font-semibold"
+                            className="inline-flex items-center gap-1 rounded-lg bg-walnut hover:bg-walnut-2 text-gold-soft px-3 py-1.5 text-xs font-semibold transition-colors"
                           >
                             {copiedReminder ? (
                               <>
-                                <Check className="w-3.5 h-3.5 text-[#10B981]" />
+                                <Check className="w-3.5 h-3.5 text-gold" />
                                 <span>Copied</span>
                               </>
                             ) : (
@@ -304,8 +323,11 @@ export default function LedgerPage() {
                             )}
                           </button>
                         </div>
-                        <p className="text-sm text-[#18181B] leading-relaxed">
+                        <div className="wa-bubble-out border border-ok-line/60 p-3.5 text-sm text-ink leading-relaxed shadow-2xs">
                           {reminderTab === 'roman_ur' ? reminder.roman_ur : reminder.en}
+                        </div>
+                        <p className="text-[11px] text-ink-3">
+                          Nothing is sent automatically. Copy and paste it into WhatsApp.
                         </p>
                       </div>
                     )}
@@ -313,17 +335,15 @@ export default function LedgerPage() {
                 </section>
 
                 {/* Verified Repayment Form */}
-                <section className="rounded-2xl bg-[#FFFFFF] border border-[#E6E4DD] p-5 shadow-xs space-y-4">
+                <section className="rounded-3xl bg-card border border-line p-5 shadow-2xs space-y-4">
                   <div className="flex items-center gap-2">
-                    <Wallet className="w-4 h-4 text-[#059669]" />
-                    <h4 className="text-sm font-bold text-[#18181B]">
-                      Record Verified Repayment
-                    </h4>
+                    <Wallet className="w-4 h-4 text-ok" />
+                    <h4 className="text-sm font-bold text-ink">Record Verified Repayment</h4>
                   </div>
 
                   {paymentSuccess && (
-                    <div className="rounded-xl bg-[#ECFDF5] border border-[#A7F3D0] px-3.5 py-2.5 text-xs font-semibold text-[#065F46] flex items-center gap-2">
-                      <CheckCircle2 className="w-4 h-4 text-[#059669]" />
+                    <div className="rounded-xl bg-ok-soft border border-ok-line px-3.5 py-2.5 text-xs font-semibold text-ok flex items-center gap-2">
+                      <CheckCircle2 className="w-4 h-4" />
                       <span>{paymentSuccess}</span>
                     </div>
                   )}
@@ -331,7 +351,7 @@ export default function LedgerPage() {
                   <form onSubmit={handleRecordRepayment} className="space-y-3">
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                       <div>
-                        <label className="block text-xs font-semibold text-[#57534E] mb-1">
+                        <label className="block text-xs font-semibold text-ink-2 mb-1">
                           Amount (Rs)
                         </label>
                         <input
@@ -345,17 +365,17 @@ export default function LedgerPage() {
                             setAmountRupees(e.target.value);
                             paymentKeyRef.current = null;
                           }}
-                          className="w-full rounded-xl border border-[#E6E4DD] bg-[#FAF9F6] px-3 py-2 text-sm font-semibold tabular-nums"
+                          className="w-full rounded-xl border border-line bg-paper px-3 py-2 font-mono text-sm font-semibold tabular-nums"
                         />
                       </div>
                       <div>
-                        <label className="block text-xs font-semibold text-[#57534E] mb-1">
+                        <label className="block text-xs font-semibold text-ink-2 mb-1">
                           Method
                         </label>
                         <select
                           value={method}
                           onChange={(e) => setMethod(e.target.value)}
-                          className="w-full rounded-xl border border-[#E6E4DD] bg-[#FAF9F6] px-3 py-2 text-sm"
+                          className="w-full rounded-xl border border-line bg-paper px-3 py-2 text-sm"
                         >
                           <option value="cash">Cash</option>
                           <option value="jazzcash">JazzCash</option>
@@ -365,7 +385,7 @@ export default function LedgerPage() {
                         </select>
                       </div>
                       <div>
-                        <label className="block text-xs font-semibold text-[#57534E] mb-1">
+                        <label className="block text-xs font-semibold text-ink-2 mb-1">
                           Reference
                         </label>
                         <input
@@ -373,18 +393,18 @@ export default function LedgerPage() {
                           placeholder="TID / Receipt"
                           value={reference}
                           onChange={(e) => setReference(e.target.value)}
-                          className="w-full rounded-xl border border-[#E6E4DD] bg-[#FAF9F6] px-3 py-2 text-sm"
+                          className="w-full rounded-xl border border-line bg-paper px-3 py-2 text-sm"
                         />
                       </div>
                     </div>
 
                     <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-                      <label className="inline-flex items-center gap-2 text-xs text-[#57534E] cursor-pointer">
+                      <label className="inline-flex items-center gap-2 text-xs text-ink-2 cursor-pointer">
                         <input
                           type="checkbox"
                           checked={allowAdvance}
                           onChange={(e) => setAllowAdvance(e.target.checked)}
-                          className="rounded border-[#D6D3CB]"
+                          className="rounded border-line"
                         />
                         <span>Allow advance overpayment beyond current balance</span>
                       </label>
@@ -392,7 +412,7 @@ export default function LedgerPage() {
                       <button
                         type="submit"
                         disabled={submittingPayment}
-                        className="rounded-xl bg-[#059669] hover:bg-[#047857] text-white px-5 py-2.5 text-xs font-bold disabled:opacity-50 transition-colors"
+                        className="rounded-xl bg-ok hover:brightness-110 text-white px-5 py-2.5 text-xs font-bold disabled:opacity-50 transition-all"
                       >
                         {submittingPayment ? 'Recording...' : 'Confirm Verified Repayment'}
                       </button>
@@ -400,58 +420,64 @@ export default function LedgerPage() {
                   </form>
                 </section>
 
-                {/* Ledger History */}
-                <section className="rounded-2xl bg-[#FFFFFF] border border-[#E6E4DD] overflow-hidden shadow-xs">
-                  <div className="px-5 py-3.5 border-b border-[#EFECE6] bg-[#FAF9F6] text-xs font-bold uppercase tracking-wide text-[#57534E]">
-                    Transaction History ({ledger.entries.length})
+                {/* Ruled Khata Register Transaction History */}
+                <section className="rounded-3xl border border-line overflow-hidden shadow-2xs bg-card">
+                  <div className="px-5 py-3.5 border-b border-line bg-paper-2 flex items-center justify-between">
+                    <span className="text-xs font-bold uppercase tracking-wide text-ink-2">
+                      Khata Register ({ledger.entries.length})
+                    </span>
+                    <span dir="rtl" className="font-nastaliq text-xs text-ink-3">
+                      کھاتہ اندراج
+                    </span>
                   </div>
 
                   {ledger.entries.length === 0 ? (
                     <div className="p-6">
                       <EmptyState
                         title="No ledger entries yet"
+                        urdu="کوئی اندراج نہیں"
                         description="Approved unpaid orders and verified repayments will appear here."
                       />
                     </div>
                   ) : (
-                    <div className="divide-y divide-[#EFECE6]">
+                    <div className="bg-card divide-y divide-line ruled-margin">
                       {ledger.entries.map((entry) => {
                         const isCredit = entry.entry_type === 'credit';
                         return (
                           <div
                             key={entry.id}
-                            className="px-5 py-3.5 flex items-center justify-between gap-3"
+                            className="pl-14 pr-5 py-3.5 flex items-center justify-between gap-3"
                           >
-                            <div className="flex items-start gap-3">
+                            <div className="flex items-start gap-2.5 min-w-0">
                               <div
-                                className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${
+                                className={`w-6 h-6 rounded-md flex items-center justify-center shrink-0 mt-0.5 ${
                                   isCredit
-                                    ? 'bg-[#ECFDF5] text-[#059669]'
-                                    : 'bg-[#FFFBEB] text-[#D97706]'
+                                    ? 'bg-ok-soft text-ok'
+                                    : 'bg-warn-soft text-warn'
                                 }`}
                               >
                                 {isCredit ? (
-                                  <ArrowDownLeft className="w-4 h-4" />
+                                  <ArrowDownLeft className="w-3.5 h-3.5" />
                                 ) : (
-                                  <ArrowUpRight className="w-4 h-4" />
+                                  <ArrowUpRight className="w-3.5 h-3.5" />
                                 )}
                               </div>
-                              <div>
-                                <p className="text-sm font-medium text-[#18181B]">
+                              <div className="min-w-0">
+                                <p className="text-sm font-medium text-ink break-words">
                                   {entry.description}
                                 </p>
-                                <p className="text-xs text-[#78716C]">
+                                <p className="font-mono text-[11px] text-ink-3 mt-0.5">
                                   {formatDateTime(entry.created_at)}
                                 </p>
                               </div>
                             </div>
 
                             <span
-                              className={`text-sm font-bold tabular-nums shrink-0 ${
-                                isCredit ? 'text-[#059669]' : 'text-[#92400E]'
+                              className={`font-mono text-sm font-bold tabular-nums shrink-0 ${
+                                isCredit ? 'text-ok' : 'text-warn'
                               }`}
                             >
-                              {isCredit ? '-' : '+'}
+                              {isCredit ? '- ' : '+ '}
                               {formatPkr(entry.amount_paisa)}
                             </span>
                           </div>

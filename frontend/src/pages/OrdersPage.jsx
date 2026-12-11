@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
-import { Printer, ReceiptText, CheckCircle2, Clock } from 'lucide-react';
+import { Printer, CheckCircle2, Clock } from 'lucide-react';
 import { api } from '../api/client';
+import PageHeader from '../components/PageHeader';
+import Receipt from '../components/Receipt';
 import { EmptyState, ErrorBanner, LoadingSkeleton } from '../components/UIPrimitives';
 import { formatDateTime, formatMilli, formatPkr } from '../utils/format';
 
@@ -47,36 +49,34 @@ export default function OrdersPage() {
 
   return (
     <div className="space-y-6 animate-fade-up">
-      <div className="no-print flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h2 className="text-2xl font-bold tracking-tight text-[#18181B]">
-            Order History
-          </h2>
-          <p className="mt-1 text-sm text-[#57534E]">
-            Review approved and pending orders, payment status, and printable invoices.
-          </p>
-        </div>
-
-        <div className="inline-flex rounded-xl bg-[#EFECE6] p-1 text-xs font-semibold">
-          {[
-            { value: '', label: 'All' },
-            { value: 'approved', label: 'Approved' },
-            { value: 'pending_approval', label: 'Pending Approval' },
-          ].map((tab) => (
-            <button
-              key={tab.value}
-              type="button"
-              onClick={() => setStatusFilter(tab.value)}
-              className={`px-3 py-1.5 rounded-lg transition-colors ${
-                statusFilter === tab.value
-                  ? 'bg-[#FFFFFF] text-[#18181B] shadow-2xs'
-                  : 'text-[#57534E]'
-              }`}
-            >
-              {tab.label}
-            </button>
-          ))}
-        </div>
+      <div className="no-print">
+        <PageHeader
+          title="Order History"
+          urdu="آرڈرز"
+          description="Review approved and pending orders, payment status, and printable invoices."
+          actions={
+            <div className="inline-flex rounded-xl bg-paper-2 border border-line p-1 text-xs font-semibold">
+              {[
+                { value: '', label: 'All' },
+                { value: 'approved', label: 'Approved' },
+                { value: 'pending_approval', label: 'Pending Approval' },
+              ].map((tab) => (
+                <button
+                  key={tab.value}
+                  type="button"
+                  onClick={() => setStatusFilter(tab.value)}
+                  className={`px-3 py-1.5 rounded-lg transition-colors ${
+                    statusFilter === tab.value
+                      ? 'bg-card text-ink shadow-2xs'
+                      : 'text-ink-2'
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </div>
+          }
+        />
       </div>
 
       <ErrorBanner message={error} onDismiss={() => setError('')} />
@@ -86,16 +86,17 @@ export default function OrdersPage() {
       ) : orders.length === 0 ? (
         <EmptyState
           title="No orders found"
+          urdu="کوئی آرڈر نہیں"
           description="Approve an order from the AI Order Copilot to see it listed here."
         />
       ) : (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           {/* Orders List */}
-          <div className="no-print lg:col-span-5 rounded-2xl bg-[#FFFFFF] border border-[#E6E4DD] overflow-hidden shadow-xs">
-            <div className="px-4 py-3 border-b border-[#EFECE6] bg-[#FAF9F6] text-xs font-bold uppercase tracking-wide text-[#57534E]">
+          <div className="no-print lg:col-span-5 rounded-3xl bg-card border border-line overflow-hidden shadow-2xs">
+            <div className="px-4 py-3 border-b border-line bg-paper-2 text-xs font-bold uppercase tracking-wide text-ink-2">
               Orders ({orders.length})
             </div>
-            <div className="divide-y divide-[#EFECE6] max-h-[620px] overflow-y-auto">
+            <div className="divide-y divide-line max-h-[620px] overflow-y-auto">
               {orders.map((order) => {
                 const isSelected = selectedOrder?.id === order.id;
                 const isApproved = order.status === 'approved';
@@ -105,15 +106,17 @@ export default function OrdersPage() {
                     key={order.id}
                     type="button"
                     onClick={() => openInvoice(order.id)}
-                    className={`w-full text-left px-4 py-3.5 transition-colors ${
-                      isSelected ? 'bg-[#F1EFE9]' : 'hover:bg-[#FAF9F6]'
+                    className={`relative w-full text-left px-4 py-3.5 transition-colors ${
+                      isSelected
+                        ? 'bg-paper before:content-[""] before:absolute before:left-0 before:top-2 before:bottom-2 before:w-1 before:rounded-r before:bg-gold'
+                        : 'hover:bg-paper/60'
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-sm font-bold text-[#18181B]">
+                      <span className="text-sm font-bold text-ink">
                         Order #{order.id} · {order.customer_name}
                       </span>
-                      <span className="text-sm font-bold tabular-nums text-[#18181B]">
+                      <span className="font-mono text-sm font-bold tabular-nums text-ink">
                         {formatPkr(order.total_paisa)}
                       </span>
                     </div>
@@ -122,8 +125,8 @@ export default function OrdersPage() {
                       <span
                         className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold border ${
                           isApproved
-                            ? 'bg-[#ECFDF5] text-[#065F46] border-[#A7F3D0]'
-                            : 'bg-[#FFFBEB] text-[#92400E] border-[#FDE68A]'
+                            ? 'bg-ok-soft text-ok border-ok-line'
+                            : 'bg-warn-soft text-warn border-warn-line'
                         }`}
                       >
                         {isApproved ? (
@@ -137,15 +140,15 @@ export default function OrdersPage() {
                       <span
                         className={`inline-flex rounded-full px-2 py-0.5 text-[11px] font-semibold border ${
                           isVerifiedPaid
-                            ? 'bg-[#ECFDF5] text-[#065F46] border-[#A7F3D0]'
-                            : 'bg-[#FFFBEB] text-[#92400E] border-[#FDE68A]'
+                            ? 'bg-ok-soft text-ok border-ok-line'
+                            : 'bg-warn-soft text-warn border-warn-line'
                         }`}
                       >
                         {isVerifiedPaid ? 'Verified Paid' : 'Promised (Unverified)'}
                       </span>
                     </div>
 
-                    <p className="mt-1.5 text-[11px] text-[#78716C]">
+                    <p className="mt-1.5 font-mono text-[11px] text-ink-3">
                       {formatDateTime(order.created_at)}
                     </p>
                   </button>
@@ -154,102 +157,91 @@ export default function OrdersPage() {
             </div>
           </div>
 
-          {/* Printable Invoice View */}
-          <div className="lg:col-span-7">
+          {/* Printable Parchi Invoice View */}
+          <div className="lg:col-span-7 print-surface space-y-3">
             {loadingInvoice || !selectedOrder ? (
               <LoadingSkeleton rows={4} />
             ) : (
-              <article className="print-surface rounded-2xl bg-[#FFFFFF] border border-[#E6E4DD] p-6 shadow-xs space-y-5">
-                <div className="flex flex-wrap items-start justify-between gap-4 pb-4 border-b border-[#EFECE6]">
-                  <div>
-                    <div className="flex items-center gap-2 text-[#0F4C5C]">
-                      <ReceiptText className="w-5 h-5" />
-                      <span className="text-xs font-bold uppercase tracking-wider">
-                        Invoice · Demo General Store
-                      </span>
-                    </div>
-                    <h3 className="mt-1 text-xl font-bold text-[#18181B]">
-                      Order #{selectedOrder.id}
-                    </h3>
-                    <p className="text-xs text-[#78716C] mt-0.5">
-                      Customer: <strong className="text-[#18181B]">{selectedOrder.customer_name}</strong>
-                    </p>
-                    <p className="text-xs text-[#78716C]">
-                      Date: {formatDateTime(selectedOrder.approved_at || selectedOrder.created_at)}
-                    </p>
-                  </div>
-
+              <>
+                <div className="no-print flex justify-end">
                   <button
                     type="button"
                     onClick={() => window.print()}
-                    className="no-print inline-flex items-center gap-1.5 rounded-xl border border-[#E6E4DD] bg-[#FAF9F6] hover:bg-[#F1EFE9] px-3.5 py-2 text-xs font-semibold text-[#18181B] transition-colors"
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-line bg-card hover:bg-paper-2 px-4 py-2 text-xs font-semibold text-ink transition-colors"
                   >
-                    <Printer className="w-3.5 h-3.5" />
+                    <Printer className="w-3.5 h-3.5 text-brand" />
                     <span>Print Invoice</span>
                   </button>
                 </div>
 
-                {/* Line Items Table */}
-                <div className="overflow-x-auto">
-                  <table className="w-full text-left border-collapse text-sm">
-                    <thead>
-                      <tr className="border-b border-[#EFECE6] text-[11px] font-semibold uppercase tracking-wide text-[#78716C]">
-                        <th className="py-2">Item</th>
-                        <th className="py-2">Qty</th>
-                        <th className="py-2 text-right">Rate</th>
-                        <th className="py-2 text-right">Total</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-[#EFECE6]">
-                      {selectedOrder.items.map((item) => (
-                        <tr key={item.id}>
-                          <td className="py-3">
-                            <p className="font-semibold text-[#18181B]">{item.product_name}</p>
-                            {item.variant && (
-                              <p className="text-xs text-[#78716C]">{item.variant}</p>
-                            )}
-                          </td>
-                          <td className="py-3 tabular-nums text-[#44403C]">
-                            {formatMilli(item.quantity_milli)} {item.unit}
-                          </td>
-                          <td className="py-3 text-right tabular-nums text-[#44403C]">
-                            {formatPkr(item.unit_price_paisa)}
-                          </td>
-                          <td className="py-3 text-right tabular-nums font-semibold text-[#18181B]">
-                            {formatPkr(item.line_total_paisa)}
-                          </td>
+                <Receipt
+                  title="INVOICE"
+                  subtitle={`Order #${selectedOrder.id} · ${formatDateTime(
+                    selectedOrder.approved_at || selectedOrder.created_at
+                  )}`}
+                  customerName={selectedOrder.customer_name}
+                  stamp={selectedOrder.status === 'approved'}
+                  footer={
+                    <div className="space-y-2 font-mono text-xs tabular-nums">
+                      <div className="flex justify-between">
+                        <span className="text-ink-2">Order Total</span>
+                        <span className="font-bold text-ink">
+                          {formatPkr(selectedOrder.total_paisa)}
+                        </span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-ink-2">Verified Paid</span>
+                        <span className="font-bold text-ok">
+                          {formatPkr(selectedOrder.verified_paid_paisa)}
+                        </span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-ink-2">Unpaid / Added to Udhaar</span>
+                        <span className="font-bold text-warn">
+                          {formatPkr(selectedOrder.unpaid_paisa)}
+                        </span>
+                      </div>
+                      <p className="font-sans text-[11px] text-ink-3 pt-2 border-t border-dashed border-line">
+                        Generated by Karobar X · Sample/Synthetic Business Data
+                      </p>
+                    </div>
+                  }
+                >
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left border-collapse text-sm">
+                      <thead>
+                        <tr className="border-b border-dashed border-line text-[11px] font-semibold uppercase tracking-wide text-ink-3">
+                          <th className="py-2">Item</th>
+                          <th className="py-2">Qty</th>
+                          <th className="py-2 text-right">Rate</th>
+                          <th className="py-2 text-right">Total</th>
                         </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-
-                {/* Totals Breakdown */}
-                <div className="pt-4 border-t border-[#EFECE6] space-y-2 text-sm tabular-nums">
-                  <div className="flex justify-between">
-                    <span className="text-[#57534E]">Order Total</span>
-                    <span className="font-bold text-[#18181B]">
-                      {formatPkr(selectedOrder.total_paisa)}
-                    </span>
+                      </thead>
+                      <tbody className="divide-y divide-dashed divide-line">
+                        {selectedOrder.items.map((item) => (
+                          <tr key={item.id}>
+                            <td className="py-3">
+                              <p className="font-semibold text-ink">{item.product_name}</p>
+                              {item.variant && (
+                                <p className="text-xs text-ink-3">{item.variant}</p>
+                              )}
+                            </td>
+                            <td className="py-3 font-mono text-xs tabular-nums text-ink-2">
+                              {formatMilli(item.quantity_milli)} {item.unit}
+                            </td>
+                            <td className="py-3 text-right font-mono text-xs tabular-nums text-ink-2">
+                              {formatPkr(item.unit_price_paisa)}
+                            </td>
+                            <td className="py-3 text-right font-mono font-bold tabular-nums text-ink">
+                              {formatPkr(item.line_total_paisa)}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
                   </div>
-                  <div className="flex justify-between">
-                    <span className="text-[#57534E]">Verified Paid</span>
-                    <span className="font-semibold text-[#059669]">
-                      {formatPkr(selectedOrder.verified_paid_paisa)}
-                    </span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-[#57534E]">Unpaid / Added to Udhaar</span>
-                    <span className="font-semibold text-[#92400E]">
-                      {formatPkr(selectedOrder.unpaid_paisa)}
-                    </span>
-                  </div>
-                </div>
-
-                <p className="text-[11px] text-[#78716C] pt-2 border-t border-[#EFECE6]">
-                  Generated by Karobar X · Sample/Synthetic Business Data
-                </p>
-              </article>
+                </Receipt>
+              </>
             )}
           </div>
         </div>

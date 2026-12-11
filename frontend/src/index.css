@@ -1,15 +1,49 @@
 @import "tailwindcss";
 
-@layer base {
-  :root {
-    --font-sans: 'Plus Jakarta Sans', 'Noto Naskh Arabic', system-ui, -apple-system, sans-serif;
-    --font-urdu: 'Noto Naskh Arabic', 'Plus Jakarta Sans', sans-serif;
-  }
+@theme {
+  --color-paper: #F5EFE3;
+  --color-paper-2: #EFE6D4;
+  --color-card: #FFFCF5;
+  --color-line: #E6DAC3;
+  --color-ink: #1F1A14;
+  --color-ink-2: #5B5045;
+  --color-ink-3: #8A7D6F;
+  --color-brand: #2541B2;
+  --color-brand-dark: #1B318A;
+  --color-brand-soft: #E7ECFB;
+  --color-walnut: #2A1A12;
+  --color-walnut-2: #3A2519;
+  --color-gold: #D9A441;
+  --color-gold-soft: #F3E2BC;
+  --color-ok: #15803D;
+  --color-ok-soft: #E3F4E8;
+  --color-ok-line: #A7DDB7;
+  --color-warn: #B45309;
+  --color-warn-soft: #FDF0DC;
+  --color-warn-line: #F2C98A;
+  --color-danger: #B91C1C;
+  --color-danger-soft: #FCE8E6;
+  --color-danger-line: #F3B4AE;
+  --color-wa-in: #FFFFFF;
+  --color-wa-out: #DCF7C5;
+  --color-wa-bg: #EAE2D3;
+  --font-display: "Fraunces", Georgia, serif;
+  --font-sans: "Plus Jakarta Sans", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  --font-urdu: "Noto Naskh Arabic", serif;
+  --font-nastaliq: "Noto Nastaliq Urdu", serif;
+}
 
+@layer base {
   body {
     font-family: var(--font-sans);
-    background-color: #F8F7F4;
-    color: #18181B;
+    background-color: var(--color-paper);
+    color: var(--color-ink);
+  }
+
+  :focus-visible {
+    outline: 2px solid #2541B2;
+    outline-offset: 2px;
   }
 }
 
@@ -18,8 +52,110 @@
   line-height: 1.9;
 }
 
+.font-nastaliq {
+  font-family: var(--font-nastaliq);
+  line-height: 2.3;
+}
+
 .tabular-nums {
   font-variant-numeric: tabular-nums;
+}
+
+.paper-grain {
+  background-color: var(--color-paper);
+  background-image: radial-gradient(rgba(91, 80, 69, 0.06) 1px, transparent 1px);
+  background-size: 14px 14px;
+}
+
+.ruled {
+  background-color: var(--color-card);
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0 39px,
+    #E6DAC3 39px 40px
+  );
+}
+
+.ruled-margin {
+  position: relative;
+}
+
+.ruled-margin::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 44px;
+  width: 2px;
+  background-color: #E9B8B0;
+  pointer-events: none;
+}
+
+.truck-band {
+  height: 6px;
+  background-image: repeating-linear-gradient(
+    135deg,
+    #D9A441 0 8px,
+    #2541B2 8px 16px,
+    #0F766E 16px 24px,
+    #BE185D 24px 32px
+  );
+}
+
+.receipt-edge-top {
+  height: 10px;
+  background-color: transparent;
+  background-image:
+    linear-gradient(135deg, transparent 50%, #FFFCF5 50%),
+    linear-gradient(225deg, transparent 50%, #FFFCF5 50%);
+  background-position: bottom left, bottom left;
+  background-size: 16px 10px;
+  background-repeat: repeat-x;
+}
+
+.receipt-edge-bottom {
+  height: 10px;
+  background-color: transparent;
+  background-image:
+    linear-gradient(45deg, transparent 50%, #FFFCF5 50%),
+    linear-gradient(-45deg, transparent 50%, #FFFCF5 50%);
+  background-position: top left, top left;
+  background-size: 16px 10px;
+  background-repeat: repeat-x;
+}
+
+.wa-bubble-in {
+  position: relative;
+  background-color: var(--color-wa-in);
+  border-radius: 1rem;
+  border-top-left-radius: 0.25rem;
+}
+
+.wa-bubble-in::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: -8px;
+  width: 10px;
+  height: 12px;
+  background: radial-gradient(circle at 0 100%, transparent 10px, #FFFFFF 10.5px);
+}
+
+.wa-bubble-out {
+  position: relative;
+  background-color: var(--color-wa-out);
+  border-radius: 1rem;
+  border-top-right-radius: 0.25rem;
+}
+
+.wa-bubble-out::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: -8px;
+  width: 10px;
+  height: 12px;
+  background: radial-gradient(circle at 100% 100%, transparent 10px, #DCF7C5 10.5px);
 }
 
 @keyframes fadeSlideUp {
@@ -33,8 +169,104 @@
   }
 }
 
+@keyframes scan {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes highlightIn {
+  from {
+    opacity: 0;
+    transform: translateY(2px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes stampIn {
+  0% {
+    opacity: 0;
+    transform: scale(2.4) rotate(-18deg);
+  }
+  60% {
+    opacity: 1;
+    transform: scale(0.92) rotate(-10deg);
+  }
+  100% {
+    opacity: 0.9;
+    transform: scale(1) rotate(-12deg);
+  }
+}
+
+@keyframes pulseRing {
+  0% {
+    box-shadow: 0 0 0 0 rgba(37, 65, 178, 0.45);
+  }
+  70% {
+    box-shadow: 0 0 0 7px rgba(37, 65, 178, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(37, 65, 178, 0);
+  }
+}
+
+@keyframes shimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
 .animate-fade-up {
   animation: fadeSlideUp 220ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-scan {
+  animation: scan 1.1s linear infinite;
+}
+
+.animate-highlight-in {
+  animation: highlightIn 280ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-stamp-in {
+  animation: stampIn 520ms cubic-bezier(0.2, 0.9, 0.3, 1.3) forwards;
+}
+
+.animate-pulse-ring {
+  animation: pulseRing 1.6s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+.gauge-draw {
+  transition: stroke-dashoffset 900ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.animate-shimmer {
+  background: linear-gradient(90deg, #EFE6D4 25%, #F7F1E6 50%, #EFE6D4 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.5s infinite linear;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-fade-up,
+  .animate-scan,
+  .animate-highlight-in,
+  .animate-stamp-in,
+  .animate-pulse-ring,
+  .animate-shimmer {
+    animation: none !important;
+  }
+  .gauge-draw {
+    transition: none !important;
+  }
 }
 
 @media print {

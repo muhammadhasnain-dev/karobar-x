@@ -13,11 +13,17 @@ import {
   HelpCircle,
   Wallet,
   RotateCcw,
+  MessageSquare,
+  Lock,
+  ReceiptText,
 } from 'lucide-react';
 import { api } from '../api/client';
-import ProofOfAIStrip from '../components/ProofOfAIStrip';
+import PageHeader from '../components/PageHeader';
+import TrustRail from '../components/TrustRail';
+import MessageBubble, { EVIDENCE_PALETTE } from '../components/MessageBubble';
+import Receipt from '../components/Receipt';
+import CountUp from '../components/CountUp';
 import UdhaarGuardBanner from '../components/UdhaarGuardBanner';
-import EvidenceHighlights, { EVIDENCE_PALETTE } from '../components/EvidenceHighlights';
 import { ErrorBanner, LoadingSkeleton } from '../components/UIPrimitives';
 import {
   createIdempotencyKey,
@@ -29,22 +35,27 @@ import {
 
 const SAMPLE_CHIPS = [
   {
+    lang: 'Roman Urdu',
     label: 'Roman Urdu (Demo)',
     text: 'Bhai 2 kilo cheeni aur 1 kilo chawal bhej dein. 500 abhi deta hoon, baqi udhaar.',
   },
   {
+    lang: 'English',
     label: 'English Order',
     text: 'Please send 1.5 kg flour, 2 liter milk and 1 pack tea. Paying 400 cash, rest on credit.',
   },
   {
+    lang: 'Urdu',
     label: 'Urdu Script',
     text: 'بھائی 2 کلو چینی اور 1 کلو چاول بھیج دیں، 500 ابھی دیتا ہوں باقی ادھار',
   },
   {
+    lang: 'Clarify',
     label: 'Unit Mismatch',
     text: '2 dozen eggs and 1 seer sugar',
   },
   {
+    lang: 'Payment',
     label: 'Payment Claim',
     text: 'Bhai maine 1500 JazzCash bhej diya hai, ref JC-8821',
   },
@@ -465,263 +476,383 @@ export default function CopilotPage() {
     attemptRef.current = { orderId: null, idempotencyKey: null };
   }
 
+  const promisedPaisa = result?.proposed_order?.promised_payment_paisa ?? null;
+
+  const trustSteps = useMemo(() => {
+    const intent = result?.parsed?.intent;
+    const isOrderIntent = !result || intent === 'create_order';
+
+    const step1 = {
+      key: 'message',
+      label: 'Message',
+      urdu: 'پیغام',
+      status: lastProcessedText ? 'done' : messageText.trim() ? 'active' : 'pending',
+    };
+
+    let step2Status = 'pending';
+    let step2Detail;
+    if (processing) {
+      step2Status = 'active';
+    } else if (result?.parsed?.meta) {
+      if (result.parsed.meta.ai_mode === 'bedrock') {
+        step2Status = 'done';
+        step2Detail = 'Bedrock';
+      } else {
+        step2Status = 'warn';
+        step2Detail = 'Fallback';
+      }
+    }
+    const step2 = {
+      key: 'ai',
+      label: 'AI Parsed',
+      urdu: 'AI تجزیہ',
+      status: step2Status,
+      detail: step2Detail,
+    };
+
+    if (!isOrderIntent) {
+      return [
+        step1,
+        step2,
+        { key: 'priced', label: 'Priced by Shop', urdu: 'قیمت', status: 'pending' },
+        { key: 'guard', label: 'UdhaarGuard', urdu: 'ادھار چیک', status: 'pending' },
+        { key: 'payment', label: 'Payment', urdu: 'ادائیگی', status: 'pending' },
+        { key: 'approved', label: 'Owner Approved', urdu: 'منظوری', status: 'pending' },
+        { key: 'ledger', label: 'Ledger Updated', urdu: 'کھاتہ', status: 'pending' },
+      ];
+    }
+
+    let step3Status = 'pending';
+    let step3Detail;
+    if (unresolvedItems.length > 0) {
+      step3Status = 'warn';
+      step3Detail = `${unresolvedItems.length} to review`;
+    } else if (editableLines.length > 0) {
+      step3Status = 'done';
+    }
+
+    const guardLevel = result?.guard?.level;
+    const step4Status = !result?.guard
+      ? 'pending'
+      : guardLevel === 'over_limit'
+      ? 'danger'
+      : guardLevel === 'warning'
+      ? 'warn'
+      : 'done';
+
+    const verifiedPaisa = rupeesInputToPaisa(verifiedAmountRupees);
+    let step5Status = 'pending';
+    let step5Detail;
+    if (verifiedPaisa > 0) {
+      step5Status = 'done';
+      step5Detail = 'Verified';
+    } else if (promisedPaisa !== null && promisedPaisa > 0) {
+      step5Status = 'warn';
+      step5Detail = 'Promised only';
+    } else if (result) {
+      step5Detail = 'Full udhaar';
+    }
+
+    const step6Status = approvedOrder ? 'done' : approving ? 'active' : 'pending';
+    const step7Status = approvedOrder ? 'done' : 'pending';
+
+    return [
+      step1,
+      step2,
+      {
+        key: 'priced',
+        label: 'Priced by Shop',
+        urdu: 'قیمت',
+        status: step3Status,
+        detail: step3Detail,
+      },
+      { key: 'guard', label: 'UdhaarGuard', urdu: 'ادھار چیک', status: step4Status },
+      {
+        key: 'payment',
+        label: 'Payment',
+        urdu: 'ادائیگی',
+        status: step5Status,
+        detail: step5Detail,
+      },
+      { key: 'approved', label: 'Owner Approved', urdu: 'منظوری', status: step6Status },
+      { key: 'ledger', label: 'Ledger Updated', urdu: 'کھاتہ', status: step7Status },
+    ];
+  }, [
+    lastProcessedText,
+    messageText,
+    processing,
+    result,
+    unresolvedItems.length,
+    editableLines.length,
+    verifiedAmountRupees,
+    promisedPaisa,
+    approvedOrder,
+    approving,
+  ]);
+
   if (loadingInit) {
     return (
       <div className="space-y-6">
-        <div className="h-8 w-56 rounded-lg bg-[#EAE7DF] animate-pulse" />
+        <div className="h-10 w-64 rounded-xl animate-shimmer border border-line" />
         <LoadingSkeleton rows={4} />
       </div>
     );
   }
 
-  const promisedPaisa = result?.proposed_order?.promised_payment_paisa ?? null;
+  const isOrderIntent = result?.parsed?.intent === 'create_order';
 
   return (
     <div className="space-y-6">
-      {/* Page Header */}
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h2 className="text-2xl font-bold tracking-tight text-[#18181B]">
-            AI Order Copilot
-          </h2>
-          <p className="mt-1 text-sm text-[#57534E]">
-            Paste a customer message in Roman Urdu, Urdu, or English. Review every line and verify payment before approving.
-          </p>
-        </div>
-        {result && (
-          <button
-            type="button"
-            onClick={handleResetCopilot}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-[#E6E4DD] bg-[#FFFFFF] px-3 py-2 text-xs font-semibold text-[#44403C] hover:bg-[#F1EFE9] transition-colors"
-          >
-            <RotateCcw className="w-3.5 h-3.5" />
-            <span>New Message</span>
-          </button>
-        )}
-      </div>
+      <PageHeader
+        title="AI Order Copilot"
+        urdu="آپ کا AI منشی"
+        description="Paste a customer message in Roman Urdu, Urdu or English. Check the evidence, verify payment and approve in three taps."
+        actions={
+          result && (
+            <button
+              type="button"
+              onClick={handleResetCopilot}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-line bg-card px-3.5 py-2 text-xs font-semibold text-ink hover:bg-paper-2 transition-colors"
+            >
+              <RotateCcw className="w-3.5 h-3.5" />
+              <span>New Message</span>
+            </button>
+          )
+        }
+      />
+
+      <TrustRail steps={trustSteps} />
 
       <ErrorBanner message={error} onDismiss={() => setError('')} />
 
-      {/* 1. Composer + Customer Picker Card */}
-      <section className="rounded-2xl bg-[#FFFFFF] border border-[#E6E4DD] p-4 sm:p-5 shadow-xs space-y-4">
-        {/* Customer Picker Row */}
-        <div className="flex flex-col sm:flex-row sm:items-center gap-3">
-          <div className="flex-1 min-w-0">
-            <label className="block text-xs font-semibold text-[#57534E] mb-1.5">
-              Customer Account
-            </label>
-            <div className="flex flex-col sm:flex-row gap-2">
-              <div className="relative sm:w-44">
-                <Search className="w-3.5 h-3.5 text-[#78716C] absolute left-3 top-1/2 -translate-y-1/2" />
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        {/* Left Column: Composer, MessageBubble, Clarification, Unresolved, Claims */}
+        <div className="lg:col-span-7 space-y-5">
+          {/* 1. Composer + Customer Picker Card */}
+          <section className="rounded-3xl bg-card border border-line p-5 shadow-2xs space-y-4">
+            {/* Customer Picker Row */}
+            <div className="flex flex-col sm:flex-row sm:items-end gap-3">
+              <div className="flex-1 min-w-0">
+                <label className="block text-xs font-semibold text-ink-2 mb-1.5">
+                  Customer Account
+                </label>
+                <div className="flex flex-col sm:flex-row gap-2">
+                  <div className="relative sm:w-44 flex items-center">
+                    <Search className="w-3.5 h-3.5 text-ink-3 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <input
+                      type="text"
+                      value={customerSearch}
+                      onChange={(e) => setCustomerSearch(e.target.value)}
+                      placeholder="Filter customer..."
+                      className="w-full h-full rounded-xl border border-line bg-paper pl-8 pr-3 py-2 text-xs text-ink placeholder:text-ink-3 focus:outline-none focus:border-brand"
+                    />
+                  </div>
+                  <select
+                    value={selectedCustomerId}
+                    onChange={(e) => setSelectedCustomerId(e.target.value)}
+                    className="flex-1 rounded-xl border border-line bg-card px-3 py-2 text-sm font-semibold text-ink focus:outline-none focus:border-brand"
+                  >
+                    <option value="">Select customer</option>
+                    {filteredCustomers.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.name} — Udhaar: {formatPkr(c.balance_paisa)} / Limit{' '}
+                        {formatPkr(c.credit_limit_paisa)}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setShowAddCustomer((v) => !v)}
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 rounded-xl border border-line bg-paper px-3.5 py-2 text-xs font-semibold text-ink hover:bg-paper-2 transition-colors"
+              >
+                <UserPlus className="w-3.5 h-3.5 text-brand" />
+                <span>Add New Customer</span>
+              </button>
+            </div>
+
+            {/* Inline Add Customer Form */}
+            {showAddCustomer && (
+              <form
+                onSubmit={handleAddCustomer}
+                className="rounded-2xl bg-paper border border-line p-3.5 grid grid-cols-1 sm:grid-cols-4 gap-3 animate-fade-up"
+              >
                 <input
                   type="text"
-                  value={customerSearch}
-                  onChange={(e) => setCustomerSearch(e.target.value)}
-                  placeholder="Filter customer..."
-                  className="w-full rounded-xl border border-[#E6E4DD] bg-[#FAF9F6] pl-8 pr-3 py-2 text-xs text-[#18181B] focus:outline-none focus:border-[#0F4C5C]"
+                  required
+                  placeholder="Customer name"
+                  value={newCustName}
+                  onChange={(e) => setNewCustName(e.target.value)}
+                  className="rounded-xl border border-line bg-card px-3 py-2 text-sm"
                 />
-              </div>
-              <select
-                value={selectedCustomerId}
-                onChange={(e) => setSelectedCustomerId(e.target.value)}
-                className="flex-1 rounded-xl border border-[#E6E4DD] bg-[#FFFFFF] px-3 py-2 text-sm font-medium text-[#18181B] focus:outline-none focus:border-[#0F4C5C]"
-              >
-                <option value="">Select customer...</option>
-                {filteredCustomers.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name} — Udhaar: {formatPkr(c.balance_paisa)} / Limit {formatPkr(c.credit_limit_paisa)}
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
+                <input
+                  type="text"
+                  placeholder="Phone (e.g. 0300-0000199)"
+                  value={newCustPhone}
+                  onChange={(e) => setNewCustPhone(e.target.value)}
+                  className="rounded-xl border border-line bg-card px-3 py-2 text-sm"
+                />
+                <input
+                  type="number"
+                  min="0"
+                  step="100"
+                  placeholder="Credit limit (Rs)"
+                  value={newCustLimit}
+                  onChange={(e) => setNewCustLimit(e.target.value)}
+                  className="rounded-xl border border-line bg-card px-3 py-2 text-sm font-mono"
+                />
+                <button
+                  type="submit"
+                  disabled={savingCustomer}
+                  className="rounded-xl bg-brand hover:bg-brand-dark text-white px-4 py-2 text-sm font-semibold disabled:opacity-50 transition-colors"
+                >
+                  {savingCustomer ? 'Saving...' : 'Save Customer'}
+                </button>
+              </form>
+            )}
 
-          <div className="sm:self-end">
-            <button
-              type="button"
-              onClick={() => setShowAddCustomer((v) => !v)}
-              className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#E6E4DD] bg-[#FAF9F6] px-3.5 py-2 text-xs font-semibold text-[#18181B] hover:bg-[#F1EFE9] transition-colors"
-            >
-              <UserPlus className="w-3.5 h-3.5 text-[#0F4C5C]" />
-              <span>Add New Customer</span>
-            </button>
-          </div>
-        </div>
-
-        {/* Inline Add Customer Form */}
-        {showAddCustomer && (
-          <form
-            onSubmit={handleAddCustomer}
-            className="rounded-xl bg-[#FAF9F6] border border-[#E6E4DD] p-3.5 grid grid-cols-1 sm:grid-cols-4 gap-3 animate-fade-up"
-          >
-            <input
-              type="text"
-              required
-              placeholder="Customer name"
-              value={newCustName}
-              onChange={(e) => setNewCustName(e.target.value)}
-              className="rounded-lg border border-[#E6E4DD] bg-[#FFFFFF] px-3 py-2 text-sm"
-            />
-            <input
-              type="text"
-              placeholder="Phone (e.g. 0300-0000199)"
-              value={newCustPhone}
-              onChange={(e) => setNewCustPhone(e.target.value)}
-              className="rounded-lg border border-[#E6E4DD] bg-[#FFFFFF] px-3 py-2 text-sm"
-            />
-            <input
-              type="number"
-              min="0"
-              step="100"
-              placeholder="Credit limit (Rs)"
-              value={newCustLimit}
-              onChange={(e) => setNewCustLimit(e.target.value)}
-              className="rounded-lg border border-[#E6E4DD] bg-[#FFFFFF] px-3 py-2 text-sm"
-            />
-            <button
-              type="submit"
-              disabled={savingCustomer}
-              className="rounded-lg bg-[#0F4C5C] text-white px-4 py-2 text-sm font-semibold hover:bg-[#0B3B47] disabled:opacity-50 transition-colors"
-            >
-              {savingCustomer ? 'Saving...' : 'Save Customer'}
-            </button>
-          </form>
-        )}
-
-        {/* Sample Chips */}
-        <div>
-          <p className="text-[11px] font-semibold uppercase tracking-wide text-[#78716C] mb-2">
-            Quick Sample Messages
-          </p>
-          <div className="flex flex-wrap gap-2">
-            {SAMPLE_CHIPS.map((chip) => (
-              <button
-                key={chip.label}
-                type="button"
-                onClick={() => setMessageText(chip.text)}
-                className="rounded-full border border-[#E6E4DD] bg-[#FAF9F6] hover:bg-[#F1EFE9] hover:border-[#D6D3CB] px-3 py-1.5 text-xs font-medium text-[#44403C] transition-all active:scale-[0.98]"
-              >
-                {chip.label}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {/* Message Textarea (dir="auto" for RTL Urdu support) */}
-        <div>
-          <label
-            htmlFor="customer-message"
-            className="block text-xs font-semibold text-[#57534E] mb-1.5"
-          >
-            Customer Message
-          </label>
-          <textarea
-            id="customer-message"
-            dir="auto"
-            rows={3}
-            value={messageText}
-            onChange={(e) => setMessageText(e.target.value)}
-            placeholder="Paste WhatsApp message here (Roman Urdu, Urdu script, or English)..."
-            className="font-urdu w-full rounded-xl border border-[#E6E4DD] bg-[#FAF9F6] px-4 py-3 text-base text-[#18181B] placeholder:text-[#A8A29E] focus:outline-none focus:bg-[#FFFFFF] focus:border-[#0F4C5C] transition-colors resize-y"
-          />
-        </div>
-
-        {/* Process Action Row */}
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="text-xs text-[#78716C]">
-            Stateless preview: nothing is saved until you click Approve.
-          </div>
-          <button
-            type="button"
-            disabled={processing || !messageText.trim()}
-            onClick={() => handleProcess()}
-            className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#18181B] hover:bg-[#27272A] text-[#FAF8F5] px-5 py-2.5 text-sm font-semibold shadow-xs disabled:opacity-50 transition-all cursor-pointer"
-          >
-            <Sparkles className="w-4 h-4" />
-            <span>{processing ? 'Parsing Message...' : 'Analyze Message'}</span>
-          </button>
-        </div>
-
-        {/* 2. Proof-of-AI Strip directly under composer */}
-        {result?.parsed?.meta && (
-          <div className="pt-2 border-t border-[#EFECE6] flex flex-wrap items-center justify-between gap-2">
-            <ProofOfAIStrip meta={result.parsed.meta} />
-            <span className="text-xs text-[#78716C]">
-              Intent: <strong className="text-[#18181B]">{result.parsed.intent}</strong> · Language:{' '}
-              <strong className="text-[#18181B]">{result.parsed.language}</strong>
-            </span>
-          </div>
-        )}
-      </section>
-
-      {/* 3. Clarification Card */}
-      {result?.clarification?.needed && (
-        <section className="rounded-2xl border border-[#FDE68A] bg-[#FFFBEB] p-4 space-y-3 animate-fade-up">
-          <div className="flex items-start gap-2.5 text-[#92400E]">
-            <HelpCircle className="w-5 h-5 shrink-0 mt-0.5 text-[#D97706]" />
+            {/* Sample Chips */}
             <div>
-              <h3 className="text-sm font-bold">Clarification Needed</h3>
-              <p dir="auto" className="font-urdu text-sm mt-0.5">
-                {result.clarification.question}
+              <p className="text-[11px] font-semibold uppercase tracking-wide text-ink-3 mb-2">
+                Quick Sample Messages
               </p>
+              <div className="flex flex-wrap gap-2">
+                {SAMPLE_CHIPS.map((chip) => (
+                  <button
+                    key={chip.label}
+                    type="button"
+                    onClick={() => setMessageText(chip.text)}
+                    className="inline-flex items-center gap-1.5 rounded-full border border-line bg-paper hover:bg-paper-2 px-3 py-1.5 text-xs font-medium text-ink transition-all active:scale-[0.98]"
+                  >
+                    <MessageSquare className="w-3 h-3 text-brand" />
+                    <span>{chip.label}</span>
+                    <span className="rounded-full bg-card border border-line px-1.5 py-0.2 text-[10px] font-semibold text-ink-3">
+                      {chip.lang}
+                    </span>
+                  </button>
+                ))}
+              </div>
             </div>
-          </div>
-          <form onSubmit={handleClarificationSubmit} className="flex flex-col sm:flex-row gap-2">
-            <input
-              type="text"
-              dir="auto"
-              value={clarificationReply}
-              onChange={(e) => setClarificationReply(e.target.value)}
-              placeholder="Type the customer's clarification (e.g. 24 pieces eggs, 2 kg sugar)..."
-              className="flex-1 rounded-xl border border-[#FCD34D] bg-[#FFFFFF] px-3.5 py-2 text-sm text-[#18181B] focus:outline-none focus:border-[#D97706]"
+
+            {/* Message Textarea */}
+            <div>
+              <label
+                htmlFor="customer-message"
+                className="block text-xs font-semibold text-ink-2 mb-1.5"
+              >
+                Customer Message
+              </label>
+              <textarea
+                id="customer-message"
+                dir="auto"
+                rows={3}
+                value={messageText}
+                onChange={(e) => setMessageText(e.target.value)}
+                onKeyDown={(e) => {
+                  if ((e.ctrlKey || e.metaKey) && e.key === 'Enter' && !processing && messageText.trim()) {
+                    e.preventDefault();
+                    handleProcess();
+                  }
+                }}
+                placeholder="Paste WhatsApp message here (Roman Urdu, Urdu script, or English)"
+                className="font-urdu w-full rounded-2xl border border-line bg-paper px-4 py-3 text-base text-ink placeholder:text-ink-3 focus:outline-none focus:bg-card focus:border-brand transition-colors resize-y"
+              />
+            </div>
+
+            {/* Process Action Row */}
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <span className="text-xs text-ink-3">
+                Stateless preview: nothing is saved until you click Approve.
+              </span>
+              <div className="flex items-center gap-3">
+                <span className="hidden sm:inline text-[11px] font-mono text-ink-3">
+                  Ctrl + Enter
+                </span>
+                <button
+                  type="button"
+                  disabled={processing || !messageText.trim()}
+                  onClick={() => handleProcess()}
+                  className="inline-flex items-center justify-center gap-2 rounded-xl bg-brand hover:bg-brand-dark text-white px-5 py-2.5 text-sm font-semibold shadow-xs disabled:opacity-50 transition-all cursor-pointer"
+                >
+                  <Sparkles className="w-4 h-4" />
+                  <span>{processing ? 'Analyzing...' : 'Analyze Message'}</span>
+                </button>
+              </div>
+            </div>
+          </section>
+
+          {/* 2. WhatsApp MessageBubble with Scan Sweep & Evidence Highlights */}
+          {(processing || result) && (
+            <MessageBubble
+              text={processing ? messageText : lastProcessedText}
+              lines={editableLines}
+              unresolved={unresolvedItems}
+              hoveredIndex={hoveredIndex}
+              onHoverIndex={setHoveredIndex}
+              scanning={processing}
+              meta={processing ? null : result?.parsed?.meta}
             />
-            <button
-              type="submit"
-              disabled={processing || !clarificationReply.trim()}
-              className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#D97706] hover:bg-[#B45309] text-white px-4 py-2 text-sm font-semibold disabled:opacity-50 transition-colors"
-            >
-              <Send className="w-3.5 h-3.5" />
-              <span>Re-run with Answer</span>
-            </button>
-          </form>
-        </section>
-      )}
+          )}
 
-      {/* 4. Order Flow (Evidence Highlights + Unresolved + Editable Lines + Guard + Payment + Approve) */}
-      {result?.parsed?.intent === 'create_order' && !approvedOrder && (
-        <div className="space-y-5 animate-fade-up">
-          {/* Evidence Highlights */}
-          <EvidenceHighlights
-            originalText={lastProcessedText}
-            lines={editableLines}
-            hoveredIndex={hoveredIndex}
-            onHoverIndex={setHoveredIndex}
-          />
+          {/* 3. Clarification Card */}
+          {result?.clarification?.needed && (
+            <section className="rounded-2xl border border-warn-line bg-warn-soft p-4 space-y-3 animate-fade-up">
+              <div className="flex items-start gap-2.5 text-warn">
+                <HelpCircle className="w-5 h-5 shrink-0 mt-0.5" />
+                <div>
+                  <h3 className="text-sm font-bold">Clarification Needed</h3>
+                  <p dir="auto" className="font-urdu text-sm mt-0.5 text-ink">
+                    {result.clarification.question}
+                  </p>
+                </div>
+              </div>
+              <form onSubmit={handleClarificationSubmit} className="flex flex-col sm:flex-row gap-2">
+                <input
+                  type="text"
+                  dir="auto"
+                  value={clarificationReply}
+                  onChange={(e) => setClarificationReply(e.target.value)}
+                  placeholder="Type the customer's clarification (e.g. 24 pieces eggs, 2 kg sugar)"
+                  className="flex-1 rounded-xl border border-warn-line bg-card px-3.5 py-2 text-sm text-ink focus:outline-none focus:border-warn"
+                />
+                <button
+                  type="submit"
+                  disabled={processing || !clarificationReply.trim()}
+                  className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-warn hover:brightness-110 text-white px-4 py-2 text-sm font-semibold disabled:opacity-50 transition-colors"
+                >
+                  <Send className="w-3.5 h-3.5" />
+                  <span>Re-run with Answer</span>
+                </button>
+              </form>
+            </section>
+          )}
 
-          {/* Unresolved Items (Amber rows with closest candidates) */}
-          {unresolvedItems.length > 0 && (
-            <section className="rounded-2xl border border-[#FDE68A] bg-[#FFFBEB] p-4 space-y-3">
-              <div className="flex items-center gap-2 text-sm font-bold text-[#92400E]">
-                <AlertTriangle className="w-4 h-4 text-[#D97706]" />
+          {/* 4. Unresolved Items */}
+          {isOrderIntent && !approvedOrder && unresolvedItems.length > 0 && (
+            <section className="rounded-2xl border border-warn-line bg-warn-soft p-4 space-y-3 animate-fade-up">
+              <div className="flex items-center gap-2 text-sm font-bold text-warn">
+                <AlertTriangle className="w-4 h-4" />
                 <span>Items Needing Your Selection ({unresolvedItems.length})</span>
               </div>
               <div className="space-y-2.5">
                 {unresolvedItems.map((item, idx) => (
                   <div
                     key={`${item.product_name}-${idx}`}
-                    className="rounded-xl bg-[#FFFFFF] border border-[#FDE68A] p-3.5 space-y-2"
+                    className="rounded-xl bg-card border border-warn-line p-3.5 space-y-2"
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div>
-                        <span className="text-sm font-semibold text-[#18181B]">
+                        <span className="text-sm font-semibold text-ink">
                           {item.source_text || item.product_name}
                         </span>
-                        <span className="ml-2 rounded-md bg-[#FEF3C7] px-2 py-0.5 text-[11px] font-semibold text-[#92400E]">
+                        <span className="ml-2 rounded-md bg-warn-soft border border-warn-line px-2 py-0.5 text-[11px] font-semibold text-warn">
                           {item.reason.replace('_', ' ')}
                         </span>
                       </div>
                     </div>
-                    <p className="text-xs text-[#78716C]">{item.message}</p>
+                    <p className="text-xs text-ink-2">{item.message}</p>
                     {item.candidates?.length > 0 && (
                       <div className="flex flex-wrap gap-2 pt-1">
                         {item.candidates.map((cand) => (
@@ -729,9 +860,9 @@ export default function CopilotPage() {
                             key={cand.product_id}
                             type="button"
                             onClick={() => handleResolveCandidate(idx, cand)}
-                            className="inline-flex items-center gap-1.5 rounded-lg border border-[#E6E4DD] bg-[#FAF9F6] hover:bg-[#ECFDF5] hover:border-[#6EE7B7] px-3 py-1.5 text-xs font-medium text-[#18181B] transition-colors"
+                            className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-paper hover:bg-ok-soft hover:border-ok-line px-3 py-1.5 text-xs font-medium text-ink transition-colors"
                           >
-                            <Plus className="w-3 h-3 text-[#059669]" />
+                            <Plus className="w-3 h-3 text-ok" />
                             <span>
                               {cand.product_name} ({cand.unit}) — {formatPkr(cand.price_paisa)}
                             </span>
@@ -745,427 +876,466 @@ export default function CopilotPage() {
             </section>
           )}
 
-          {/* Editable Line Items Table */}
-          <section className="rounded-2xl bg-[#FFFFFF] border border-[#E6E4DD] overflow-hidden shadow-xs">
-            <div className="px-4 py-3.5 border-b border-[#EFECE6] flex flex-wrap items-center justify-between gap-2">
-              <h3 className="text-sm font-bold text-[#18181B]">
-                Proposed Order Items ({editableLines.length})
-              </h3>
-              <button
-                type="button"
-                onClick={handleAddBlankLine}
-                className="inline-flex items-center gap-1 rounded-lg border border-[#E6E4DD] bg-[#FAF9F6] hover:bg-[#F1EFE9] px-2.5 py-1.5 text-xs font-semibold text-[#18181B] transition-colors"
-              >
-                <Plus className="w-3.5 h-3.5" />
-                <span>Add Item</span>
-              </button>
-            </div>
-
-            {editableLines.length === 0 ? (
-              <div className="p-6 text-center text-sm text-[#78716C]">
-                No matched items yet. Pick a candidate above or click Add Item.
-              </div>
-            ) : (
-              <div className="divide-y divide-[#EFECE6]">
-                {editableLines.map((line, idx) => {
-                  const color = EVIDENCE_PALETTE[idx % EVIDENCE_PALETTE.length];
-                  const isHovered = hoveredIndex === idx;
-                  return (
-                    <div
-                      key={`${line.product_id}-${idx}`}
-                      onMouseEnter={() => setHoveredIndex(idx)}
-                      onMouseLeave={() => setHoveredIndex(null)}
-                      className={`p-4 grid grid-cols-1 md:grid-cols-12 gap-3 items-center transition-colors ${
-                        isHovered ? 'bg-[#FAF9F6]' : 'bg-[#FFFFFF]'
-                      }`}
-                    >
-                      {/* Product selector + color dot */}
-                      <div className="md:col-span-5 flex items-center gap-2.5">
-                        <span
-                          className={`w-2.5 h-2.5 rounded-full shrink-0 ${color.dot}`}
-                          title={line.source_text || 'Added manually'}
-                        />
-                        <div className="flex-1 min-w-0">
-                          <select
-                            value={line.product_id}
-                            onChange={(e) => handleLineProductChange(idx, e.target.value)}
-                            className="w-full rounded-lg border border-[#E6E4DD] bg-[#FAF9F6] px-2.5 py-1.5 text-sm font-semibold text-[#18181B] focus:outline-none focus:border-[#0F4C5C]"
-                          >
-                            {products.map((p) => (
-                              <option key={p.id} value={p.id}>
-                                {p.name}
-                                {p.variant ? ` (${p.variant})` : ''} — {formatPkr(p.price_paisa)}/{p.unit}
-                              </option>
-                            ))}
-                          </select>
-                          <div className="mt-1 flex flex-wrap items-center gap-2 text-[11px] text-[#78716C]">
-                            <span>Match {Math.round((line.match_confidence || 1) * 100)}%</span>
-                            {line.source_text && (
-                              <span className="truncate max-w-[200px]">
-                                Source: &ldquo;{line.source_text}&rdquo;
-                              </span>
-                            )}
-                          </div>
-                        </div>
-                      </div>
-
-                      {/* Quantity + unit */}
-                      <div className="md:col-span-2 flex items-center gap-1.5">
-                        <input
-                          type="number"
-                          step="0.25"
-                          min="0.001"
-                          value={line.quantityInput}
-                          onChange={(e) => handleLineQtyChange(idx, e.target.value)}
-                          className="w-20 rounded-lg border border-[#E6E4DD] bg-[#FFFFFF] px-2.5 py-1.5 text-sm font-semibold tabular-nums text-[#18181B] focus:outline-none focus:border-[#0F4C5C]"
-                        />
-                        <span className="text-xs font-medium text-[#57534E]">{line.unit}</span>
-                      </div>
-
-                      {/* Unit Price & Line Total (backend numbers only) */}
-                      <div className="md:col-span-3 flex items-center justify-between md:justify-end gap-4 tabular-nums">
-                        <div className="text-xs text-[#78716C]">
-                          {formatPkr(line.unit_price_paisa)}/{line.unit}
-                        </div>
-                        <div className="text-sm font-bold text-[#18181B]">
-                          {line.line_total_paisa !== null
-                            ? formatPkr(line.line_total_paisa)
-                            : 'On approve'}
-                        </div>
-                      </div>
-
-                      {/* Stock Badge & Remove */}
-                      <div className="md:col-span-2 flex items-center justify-between md:justify-end gap-2">
-                        <span
-                          className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
-                            line.stock_ok
-                              ? 'bg-[#ECFDF5] text-[#065F46] border border-[#A7F3D0]'
-                              : 'bg-[#FEF2F2] text-[#991B1B] border border-[#FECACA]'
-                          }`}
-                        >
-                          {line.stock_ok
-                            ? `Stock ${formatMilli(line.stock_milli)}`
-                            : `Only ${formatMilli(line.stock_milli)}`}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => handleRemoveLine(idx)}
-                          className="p-1.5 rounded-lg text-[#78716C] hover:text-[#DC2626] hover:bg-[#FEF2F2] transition-colors"
-                          aria-label="Remove item"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-
-            {/* Backend Total Footer */}
-            <div className="px-4 py-3.5 bg-[#FAF9F6] border-t border-[#EFECE6] flex flex-wrap items-center justify-between gap-2">
-              <span className="text-xs font-medium text-[#57534E]">
-                {linesModified
-                  ? 'Lines edited — exact total will be calculated by the server on approval.'
-                  : 'Server-calculated order total'}
-              </span>
-              <span className="text-lg font-bold tabular-nums text-[#18181B]">
-                {linesModified
-                  ? 'Calculated on approval'
-                  : formatPkr(result.proposed_order?.total_paisa || 0)}
-              </span>
-            </div>
-          </section>
-
-          {/* 5. UdhaarGuard Banner */}
-          {result.guard && <UdhaarGuardBanner guard={result.guard} />}
-
-          {/* 6. Payment Verification Panel */}
-          <section className="rounded-2xl bg-[#FFFFFF] border border-[#E6E4DD] p-4 sm:p-5 space-y-4 shadow-xs">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <Wallet className="w-4 h-4 text-[#0F4C5C]" />
-                <h3 className="text-sm font-bold text-[#18181B]">Payment Verification</h3>
-              </div>
-              {promisedPaisa !== null && (
-                <div className="inline-flex items-center gap-2 rounded-full bg-[#FFFBEB] border border-[#FDE68A] px-3 py-1 text-xs font-semibold text-[#92400E]">
-                  <span>Promised (Unverified): {formatPkr(promisedPaisa)}</span>
+          {/* Payment Claim Intent Handler */}
+          {result?.parsed?.intent === 'record_payment' && (
+            <section className="rounded-2xl bg-card border border-warn-line p-5 space-y-4 animate-fade-up">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <span className="rounded-full bg-warn-soft border border-warn-line px-2.5 py-0.5 text-[11px] font-semibold text-warn">
+                    Customer Payment Claim (Unverified)
+                  </span>
+                  <h3 className="mt-1.5 text-base font-bold text-ink">
+                    Verify Received Repayment
+                  </h3>
+                </div>
+                {result.parsed.payment?.claimed_amount && (
                   <button
                     type="button"
-                    onClick={() => setVerifiedAmountRupees(String(promisedPaisa / 100))}
-                    className="underline hover:text-[#78350F]"
+                    onClick={() =>
+                      setVerifiedAmountRupees(String(result.parsed.payment.claimed_amount))
+                    }
+                    className="text-xs font-semibold text-brand underline"
                   >
-                    Use as verified
+                    Use claimed Rs {result.parsed.payment.claimed_amount}
+                  </button>
+                )}
+              </div>
+
+              <p className="text-xs text-ink-2">
+                Message source: &ldquo;{result.parsed.payment?.source_text}&rdquo;
+              </p>
+
+              {claimRecorded ? (
+                <div className="rounded-xl bg-ok-soft border border-ok-line p-4 text-sm font-semibold text-ok flex items-center gap-2">
+                  <CheckCircle2 className="w-5 h-5" />
+                  <span>
+                    Verified payment of {formatPkr(claimRecorded.amount_paisa)} recorded via{' '}
+                    {claimRecorded.method}.
+                  </span>
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 items-end">
+                  <div>
+                    <label className="block text-xs font-semibold text-ink-2 mb-1">
+                      Verified Amount (Rs)
+                    </label>
+                    <input
+                      type="number"
+                      min="1"
+                      value={verifiedAmountRupees}
+                      onChange={(e) => setVerifiedAmountRupees(e.target.value)}
+                      className="w-full rounded-xl border border-line bg-paper px-3 py-2 text-sm font-mono font-semibold"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-ink-2 mb-1">Method</label>
+                    <select
+                      value={verifiedMethod}
+                      onChange={(e) => setVerifiedMethod(e.target.value)}
+                      className="w-full rounded-xl border border-line bg-paper px-3 py-2 text-sm"
+                    >
+                      {PAYMENT_METHODS.map((m) => (
+                        <option key={m.value} value={m.value}>
+                          {m.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-ink-2 mb-1">
+                      Reference
+                    </label>
+                    <input
+                      type="text"
+                      value={verifiedRef}
+                      onChange={(e) => setVerifiedRef(e.target.value)}
+                      className="w-full rounded-xl border border-line bg-paper px-3 py-2 text-sm"
+                    />
+                  </div>
+                  <button
+                    type="button"
+                    disabled={recordingClaim || !selectedCustomerId}
+                    onClick={handleRecordPaymentClaim}
+                    className="rounded-xl bg-ok hover:brightness-110 text-white px-4 py-2.5 text-sm font-bold disabled:opacity-50 transition-colors"
+                  >
+                    {recordingClaim ? 'Recording...' : 'Confirm Payment'}
                   </button>
                 </div>
               )}
-            </div>
+            </section>
+          )}
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <div>
-                <label className="block text-xs font-semibold text-[#57534E] mb-1">
-                  Received and Verified (Rs)
-                </label>
-                <input
-                  type="number"
-                  min="0"
-                  step="1"
-                  placeholder="0 if full udhaar"
-                  value={verifiedAmountRupees}
-                  onChange={(e) => setVerifiedAmountRupees(e.target.value)}
-                  className="w-full rounded-xl border border-[#E6E4DD] bg-[#FAF9F6] px-3.5 py-2.5 text-sm font-semibold tabular-nums text-[#18181B] focus:outline-none focus:bg-[#FFFFFF] focus:border-[#059669]"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-[#57534E] mb-1">
-                  Payment Method
-                </label>
-                <select
-                  value={verifiedMethod}
-                  onChange={(e) => setVerifiedMethod(e.target.value)}
-                  className="w-full rounded-xl border border-[#E6E4DD] bg-[#FAF9F6] px-3.5 py-2.5 text-sm font-medium text-[#18181B] focus:outline-none focus:bg-[#FFFFFF] focus:border-[#059669]"
-                >
-                  {PAYMENT_METHODS.map((m) => (
-                    <option key={m.value} value={m.value}>
-                      {m.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-[#57534E] mb-1">
-                  Reference (Optional)
-                </label>
-                <input
-                  type="text"
-                  placeholder="Receipt or TID"
-                  value={verifiedRef}
-                  onChange={(e) => setVerifiedRef(e.target.value)}
-                  className="w-full rounded-xl border border-[#E6E4DD] bg-[#FAF9F6] px-3.5 py-2.5 text-sm text-[#18181B] focus:outline-none focus:bg-[#FFFFFF] focus:border-[#059669]"
-                />
-              </div>
-            </div>
-
-            <p className="text-xs text-[#78716C]">
-              Promised money is not counted until you confirm it. Only the verified amount above is recorded on approval.
-            </p>
-
-            {/* 7. Approve Button */}
-            <div className="pt-2 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-t border-[#EFECE6]">
-              <div className="text-xs text-[#57534E]">
-                Customer:{' '}
-                <strong className="text-[#18181B]">
-                  {selectedCustomer ? selectedCustomer.name : 'None selected'}
-                </strong>
-              </div>
-              <button
-                type="button"
-                disabled={approving || editableLines.length === 0 || !selectedCustomerId}
-                onClick={handleApproveOrder}
-                className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#059669] hover:bg-[#047857] text-white px-6 py-3 text-sm font-bold shadow-xs disabled:opacity-50 transition-all cursor-pointer"
-              >
-                <CheckCircle2 className="w-4 h-4" />
-                <span>{approving ? 'Approving Order...' : 'Approve Order & Update Ledger'}</span>
-              </button>
-            </div>
-          </section>
+          {/* Stretch: Business Query Result Display */}
+          {result?.parsed?.intent === 'query_business' && result.query_result && (
+            <section className="rounded-2xl bg-card border border-line p-5 space-y-3 animate-fade-up">
+              <h3 className="text-sm font-bold text-ink">
+                Business Query Result ({result.query_result.query_type.replaceAll('_', ' ')})
+              </h3>
+              <pre className="rounded-xl bg-paper border border-line p-3.5 font-mono text-xs overflow-x-auto text-ink-2">
+                {JSON.stringify(result.query_result, null, 2)}
+              </pre>
+            </section>
+          )}
         </div>
-      )}
 
-      {/* 8. Approved Order + Confirmation Draft (Roman Urdu / English Copy-only) */}
-      {approvedOrder && (
-        <section className="rounded-2xl border border-[#A7F3D0] bg-[#ECFDF5] p-5 space-y-4 animate-fade-up">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-2.5 text-[#065F46]">
-              <CheckCircle2 className="w-6 h-6 text-[#059669]" />
+        {/* Right Column: Sticky Parchi Receipt, UdhaarGuard Gauge, Payment & Approve */}
+        <div className="lg:col-span-5 lg:sticky lg:top-12 self-start space-y-5">
+          {isOrderIntent ? (
+            !approvedOrder ? (
+              <>
+                <Receipt
+                  title="PROPOSED BILL"
+                  customerName={selectedCustomer?.name}
+                  footer={
+                    <div className="space-y-2">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-bold tracking-wider uppercase text-ink-2">
+                          TOTAL
+                        </span>
+                        <span className="font-mono text-xl font-bold tabular-nums text-ink">
+                          {linesModified ? (
+                            <span className="text-sm">Calculated on approval</span>
+                          ) : (
+                            <CountUp value={result.proposed_order?.total_paisa || 0} />
+                          )}
+                        </span>
+                      </div>
+                      <p className="font-sans flex items-center gap-1.5 text-[11px] text-ink-3">
+                        <Lock className="w-3 h-3 text-ok shrink-0" />
+                        <span>
+                          Prices and stock come from your shop records, not from AI.
+                        </span>
+                      </p>
+                    </div>
+                  }
+                >
+                  <div className="flex items-center justify-between mb-2">
+                    <span className="text-xs font-semibold text-ink-2">
+                      Items ({editableLines.length})
+                    </span>
+                    <button
+                      type="button"
+                      onClick={handleAddBlankLine}
+                      className="inline-flex items-center gap-1 rounded-lg border border-line bg-paper hover:bg-paper-2 px-2.5 py-1 text-xs font-semibold text-ink transition-colors"
+                    >
+                      <Plus className="w-3 h-3" />
+                      <span>Add Item</span>
+                    </button>
+                  </div>
+
+                  {editableLines.length === 0 ? (
+                    <div className="py-6 text-center text-xs text-ink-3">
+                      No matched items yet. Pick a candidate or click Add Item.
+                    </div>
+                  ) : (
+                    <div className="divide-y divide-dashed divide-line">
+                      {editableLines.map((line, idx) => {
+                        const color = EVIDENCE_PALETTE[idx % EVIDENCE_PALETTE.length];
+                        const isHovered = hoveredIndex === idx;
+                        return (
+                          <div
+                            key={`${line.product_id}-${idx}`}
+                            onMouseEnter={() => setHoveredIndex(idx)}
+                            onMouseLeave={() => setHoveredIndex(null)}
+                            className={`py-3 space-y-2 rounded-lg transition-colors ${
+                              isHovered ? 'bg-paper/70 px-2 -mx-2' : ''
+                            }`}
+                          >
+                            <div className="flex items-center gap-2">
+                              <span
+                                className={`w-2.5 h-2.5 rounded-full shrink-0 ${color.dot}`}
+                                title={line.source_text || 'Added manually'}
+                              />
+                              <select
+                                value={line.product_id}
+                                onChange={(e) => handleLineProductChange(idx, e.target.value)}
+                                className="flex-1 min-w-0 rounded-lg border border-line bg-paper px-2.5 py-1.5 text-xs font-semibold text-ink focus:outline-none focus:border-brand"
+                              >
+                                {products.map((p) => (
+                                  <option key={p.id} value={p.id}>
+                                    {p.name}
+                                    {p.variant ? ` (${p.variant})` : ''} — {formatPkr(p.price_paisa)}/
+                                    {p.unit}
+                                  </option>
+                                ))}
+                              </select>
+                            </div>
+
+                            <div className="flex flex-wrap items-center justify-between gap-2 pl-4">
+                              <div className="flex items-center gap-1.5">
+                                <input
+                                  type="number"
+                                  step="0.25"
+                                  min="0.001"
+                                  value={line.quantityInput}
+                                  onChange={(e) => handleLineQtyChange(idx, e.target.value)}
+                                  className="w-16 rounded-lg border border-line bg-paper px-2 py-1 font-mono text-xs font-bold tabular-nums text-ink focus:outline-none focus:border-brand"
+                                />
+                                <span className="text-xs text-ink-2">{line.unit}</span>
+                                <span className="font-mono text-[11px] text-ink-3">
+                                  @ {formatPkr(line.unit_price_paisa)}
+                                </span>
+                              </div>
+
+                              <div className="flex items-center gap-2">
+                                <span
+                                  className={`rounded-full px-2 py-0.5 text-[10px] font-semibold border ${
+                                    line.stock_ok
+                                      ? 'bg-ok-soft text-ok border-ok-line'
+                                      : 'bg-danger-soft text-danger border-danger-line'
+                                  }`}
+                                >
+                                  {line.stock_ok
+                                    ? `Stock ${formatMilli(line.stock_milli)}`
+                                    : `Only ${formatMilli(line.stock_milli)}`}
+                                </span>
+
+                                <span className="font-mono text-sm font-bold tabular-nums text-ink">
+                                  {line.line_total_paisa !== null
+                                    ? formatPkr(line.line_total_paisa)
+                                    : 'On approve'}
+                                </span>
+
+                                <button
+                                  type="button"
+                                  onClick={() => handleRemoveLine(idx)}
+                                  className="p-1 rounded-md text-ink-3 hover:text-danger hover:bg-danger-soft transition-colors"
+                                  aria-label="Remove item"
+                                >
+                                  <Trash2 className="w-3.5 h-3.5" />
+                                </button>
+                              </div>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </Receipt>
+
+                {result.guard && <UdhaarGuardBanner guard={result.guard} />}
+
+                {/* Payment Verification Card */}
+                <section className="rounded-2xl bg-card border border-line p-4 sm:p-5 space-y-3.5 shadow-2xs">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <Wallet className="w-4 h-4 text-brand" />
+                      <h3 className="text-sm font-bold text-ink">Payment Verification</h3>
+                    </div>
+                    {promisedPaisa !== null && (
+                      <div className="inline-flex items-center gap-2 rounded-full bg-warn-soft border border-warn-line px-3 py-1 text-xs font-semibold text-warn">
+                        <span>Promised (Unverified): {formatPkr(promisedPaisa)}</span>
+                        <button
+                          type="button"
+                          onClick={() => setVerifiedAmountRupees(String(promisedPaisa / 100))}
+                          className="underline hover:opacity-80"
+                        >
+                          Use as verified
+                        </button>
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                    <div>
+                      <label className="block text-[11px] font-semibold text-ink-2 mb-1">
+                        Verified Received (Rs)
+                      </label>
+                      <input
+                        type="number"
+                        min="0"
+                        step="1"
+                        placeholder="0 if udhaar"
+                        value={verifiedAmountRupees}
+                        onChange={(e) => setVerifiedAmountRupees(e.target.value)}
+                        className="w-full rounded-xl border border-line bg-paper px-3 py-2 font-mono text-sm font-semibold tabular-nums text-ink focus:outline-none focus:bg-card focus:border-ok"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-[11px] font-semibold text-ink-2 mb-1">
+                        Method
+                      </label>
+                      <select
+                        value={verifiedMethod}
+                        onChange={(e) => setVerifiedMethod(e.target.value)}
+                        className="w-full rounded-xl border border-line bg-paper px-3 py-2 text-sm font-medium text-ink focus:outline-none focus:bg-card focus:border-ok"
+                      >
+                        {PAYMENT_METHODS.map((m) => (
+                          <option key={m.value} value={m.value}>
+                            {m.label}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
+                    <div>
+                      <label className="block text-[11px] font-semibold text-ink-2 mb-1">
+                        Reference
+                      </label>
+                      <input
+                        type="text"
+                        placeholder="Receipt or TID"
+                        value={verifiedRef}
+                        onChange={(e) => setVerifiedRef(e.target.value)}
+                        className="w-full rounded-xl border border-line bg-paper px-3 py-2 text-sm text-ink focus:outline-none focus:bg-card focus:border-ok"
+                      />
+                    </div>
+                  </div>
+
+                  <p className="text-xs text-ink-3">
+                    Promised money is not counted until you confirm it.
+                  </p>
+                </section>
+
+                {/* Primary Approve CTA */}
+                <div className="space-y-2">
+                  <button
+                    type="button"
+                    disabled={approving || editableLines.length === 0 || !selectedCustomerId}
+                    onClick={handleApproveOrder}
+                    className="w-full inline-flex items-center justify-center gap-2 rounded-2xl bg-ok hover:brightness-110 text-white py-4 px-6 text-base font-bold shadow-sm disabled:opacity-50 transition-all cursor-pointer"
+                  >
+                    <CheckCircle2 className="w-5 h-5" />
+                    <span>{approving ? 'Approving...' : 'Approve Order & Update Ledger'}</span>
+                  </button>
+                  <p className="text-center text-xs text-ink-2">
+                    Customer:{' '}
+                    <strong className="text-ink">
+                      {selectedCustomer ? selectedCustomer.name : 'None selected'}
+                    </strong>
+                  </p>
+                </div>
+              </>
+            ) : (
+              /* Approved State: Stamped Receipt + Outgoing WhatsApp Confirmation Draft */
+              <div className="space-y-5 animate-fade-up">
+                <Receipt
+                  title={`ORDER #${approvedOrder.id}`}
+                  customerName={approvedOrder.customer_name}
+                  stamp
+                  footer={
+                    <div className="space-y-1.5 font-mono text-xs tabular-nums">
+                      <div className="flex justify-between">
+                        <span className="text-ink-2">Total</span>
+                        <span className="font-bold text-ink">
+                          {formatPkr(approvedOrder.total_paisa)}
+                        </span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-ink-2">Verified paid</span>
+                        <span className="font-bold text-ok">
+                          {formatPkr(approvedOrder.verified_paid_paisa)}
+                        </span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-ink-2">Added to udhaar</span>
+                        <span className="font-bold text-warn">
+                          {formatPkr(approvedOrder.unpaid_paisa)}
+                        </span>
+                      </div>
+                    </div>
+                  }
+                >
+                  <div className="divide-y divide-dashed divide-line text-xs">
+                    {approvedOrder.items.map((item) => (
+                      <div key={item.id} className="py-2 flex items-center justify-between gap-2">
+                        <div>
+                          <p className="font-semibold text-ink">{item.product_name}</p>
+                          <p className="font-mono text-[11px] text-ink-3">
+                            {formatMilli(item.quantity_milli)} {item.unit}
+                          </p>
+                        </div>
+                        <span className="font-mono font-bold tabular-nums text-ink">
+                          {formatPkr(item.line_total_paisa)}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </Receipt>
+
+                {approvedOrder.confirmation_draft && (
+                  <section className="rounded-3xl border border-line bg-wa-bg paper-grain p-4 space-y-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-xs font-bold text-ink">Confirmation draft</span>
+                      <div className="flex items-center gap-2">
+                        <div className="inline-flex rounded-lg bg-paper-2 p-0.5 text-xs font-semibold">
+                          <button
+                            type="button"
+                            onClick={() => setDraftTab('roman_ur')}
+                            className={`px-2.5 py-1 rounded-md transition-colors ${
+                              draftTab === 'roman_ur' ? 'bg-card text-ink shadow-2xs' : 'text-ink-2'
+                            }`}
+                          >
+                            Roman Urdu
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setDraftTab('en')}
+                            className={`px-2.5 py-1 rounded-md transition-colors ${
+                              draftTab === 'en' ? 'bg-card text-ink shadow-2xs' : 'text-ink-2'
+                            }`}
+                          >
+                            English
+                          </button>
+                        </div>
+
+                        <button
+                          type="button"
+                          onClick={handleCopyDraft}
+                          className="inline-flex items-center gap-1.5 rounded-lg bg-walnut hover:bg-walnut-2 text-gold-soft px-3 py-1.5 text-xs font-semibold transition-colors"
+                        >
+                          {copiedDraft ? (
+                            <>
+                              <Check className="w-3.5 h-3.5 text-gold" />
+                              <span>Copied</span>
+                            </>
+                          ) : (
+                            <>
+                              <Copy className="w-3.5 h-3.5" />
+                              <span>Copy</span>
+                            </>
+                          )}
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="wa-bubble-out border border-ok-line/60 p-3.5 text-sm text-ink leading-relaxed shadow-2xs">
+                      {draftTab === 'roman_ur'
+                        ? approvedOrder.confirmation_draft.roman_ur
+                        : approvedOrder.confirmation_draft.en}
+                    </div>
+
+                    <p className="text-[11px] text-ink-3">
+                      Nothing is sent automatically. Copy and paste it into WhatsApp.
+                    </p>
+                  </section>
+                )}
+              </div>
+            )
+          ) : (
+            /* Empty / Placeholder Receipt State */
+            <div className="rounded-3xl border border-dashed border-line bg-card/60 p-6 text-center space-y-4">
+              <div className="w-12 h-12 rounded-2xl bg-paper-2 border border-line flex items-center justify-center mx-auto text-ink-3">
+                <ReceiptText className="w-5 h-5" />
+              </div>
               <div>
-                <h3 className="text-base font-bold">
-                  Order #{approvedOrder.id} Approved
-                </h3>
-                <p className="text-xs opacity-85">
-                  Stock deducted and udhaar ledger updated for {approvedOrder.customer_name}.
+                <p className="font-display text-base font-semibold text-ink">
+                  Your bill will appear here
+                </p>
+                <p className="mt-1 text-xs text-ink-3">
+                  Select a sample chip or paste a customer message and click Analyze Message.
                 </p>
               </div>
-            </div>
-
-            <div className="flex items-center gap-4 text-xs tabular-nums text-[#065F46]">
-              <div>
-                <p className="opacity-75">Total</p>
-                <p className="text-sm font-bold">{formatPkr(approvedOrder.total_paisa)}</p>
+              <div className="space-y-2 pt-2 opacity-60" aria-hidden="true">
+                <div className="h-3 rounded-full bg-paper-2 w-3/4 mx-auto" />
+                <div className="h-3 rounded-full bg-paper-2 w-1/2 mx-auto" />
+                <div className="h-3 rounded-full bg-paper-2 w-2/3 mx-auto" />
               </div>
-              <div>
-                <p className="opacity-75">Verified Paid</p>
-                <p className="text-sm font-bold">{formatPkr(approvedOrder.verified_paid_paisa)}</p>
-              </div>
-              <div>
-                <p className="opacity-75">Added to Udhaar</p>
-                <p className="text-sm font-bold">{formatPkr(approvedOrder.unpaid_paisa)}</p>
-              </div>
-            </div>
-          </div>
-
-          {approvedOrder.confirmation_draft && (
-            <div className="rounded-xl bg-[#FFFFFF] border border-[#A7F3D0] p-4 space-y-3">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="inline-flex rounded-lg bg-[#F1EFE9] p-1 text-xs font-semibold">
-                  <button
-                    type="button"
-                    onClick={() => setDraftTab('roman_ur')}
-                    className={`px-3 py-1 rounded-md transition-colors ${
-                      draftTab === 'roman_ur'
-                        ? 'bg-[#FFFFFF] text-[#18181B] shadow-2xs'
-                        : 'text-[#57534E]'
-                    }`}
-                  >
-                    Roman Urdu
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setDraftTab('en')}
-                    className={`px-3 py-1 rounded-md transition-colors ${
-                      draftTab === 'en'
-                        ? 'bg-[#FFFFFF] text-[#18181B] shadow-2xs'
-                        : 'text-[#57534E]'
-                    }`}
-                  >
-                    English
-                  </button>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={handleCopyDraft}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#18181B] hover:bg-[#27272A] text-white px-3.5 py-1.5 text-xs font-semibold transition-colors"
-                >
-                  {copiedDraft ? (
-                    <>
-                      <Check className="w-3.5 h-3.5 text-[#10B981]" />
-                      <span>Copied</span>
-                    </>
-                  ) : (
-                    <>
-                      <Copy className="w-3.5 h-3.5" />
-                      <span>Copy Draft</span>
-                    </>
-                  )}
-                </button>
-              </div>
-
-              <p className="text-sm text-[#18181B] leading-relaxed bg-[#FAF9F6] rounded-lg p-3 border border-[#EFECE6]">
-                {draftTab === 'roman_ur'
-                  ? approvedOrder.confirmation_draft.roman_ur
-                  : approvedOrder.confirmation_draft.en}
-              </p>
-              <p className="text-[11px] text-[#78716C]">
-                Nothing is sent automatically. Copy this templated confirmation to reply on WhatsApp.
-              </p>
             </div>
           )}
-        </section>
-      )}
-
-      {/* Payment Claim Intent Handler */}
-      {result?.parsed?.intent === 'record_payment' && (
-        <section className="rounded-2xl bg-[#FFFFFF] border border-[#FDE68A] p-5 space-y-4 animate-fade-up">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <span className="rounded-full bg-[#FFFBEB] border border-[#FDE68A] px-2.5 py-0.5 text-[11px] font-semibold text-[#92400E]">
-                Customer Payment Claim (Unverified)
-              </span>
-              <h3 className="mt-1.5 text-base font-bold text-[#18181B]">
-                Verify Received Repayment
-              </h3>
-            </div>
-            {result.parsed.payment?.claimed_amount && (
-              <button
-                type="button"
-                onClick={() =>
-                  setVerifiedAmountRupees(String(result.parsed.payment.claimed_amount))
-                }
-                className="text-xs font-semibold text-[#0F4C5C] underline"
-              >
-                Use claimed Rs {result.parsed.payment.claimed_amount}
-              </button>
-            )}
-          </div>
-
-          <p className="text-xs text-[#57534E]">
-            Message source: &ldquo;{result.parsed.payment?.source_text}&rdquo;
-          </p>
-
-          {claimRecorded ? (
-            <div className="rounded-xl bg-[#ECFDF5] border border-[#A7F3D0] p-4 text-sm font-semibold text-[#065F46] flex items-center gap-2">
-              <CheckCircle2 className="w-5 h-5 text-[#059669]" />
-              <span>
-                Verified payment of {formatPkr(claimRecorded.amount_paisa)} recorded via{' '}
-                {claimRecorded.method}.
-              </span>
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 items-end">
-              <div>
-                <label className="block text-xs font-semibold text-[#57534E] mb-1">
-                  Verified Amount (Rs)
-                </label>
-                <input
-                  type="number"
-                  min="1"
-                  value={verifiedAmountRupees}
-                  onChange={(e) => setVerifiedAmountRupees(e.target.value)}
-                  className="w-full rounded-xl border border-[#E6E4DD] bg-[#FAF9F6] px-3 py-2 text-sm font-semibold"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-semibold text-[#57534E] mb-1">Method</label>
-                <select
-                  value={verifiedMethod}
-                  onChange={(e) => setVerifiedMethod(e.target.value)}
-                  className="w-full rounded-xl border border-[#E6E4DD] bg-[#FAF9F6] px-3 py-2 text-sm"
-                >
-                  {PAYMENT_METHODS.map((m) => (
-                    <option key={m.value} value={m.value}>
-                      {m.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div>
-                <label className="block text-xs font-semibold text-[#57534E] mb-1">
-                  Reference
-                </label>
-                <input
-                  type="text"
-                  value={verifiedRef}
-                  onChange={(e) => setVerifiedRef(e.target.value)}
-                  className="w-full rounded-xl border border-[#E6E4DD] bg-[#FAF9F6] px-3 py-2 text-sm"
-                />
-              </div>
-              <button
-                type="button"
-                disabled={recordingClaim || !selectedCustomerId}
-                onClick={handleRecordPaymentClaim}
-                className="rounded-xl bg-[#059669] hover:bg-[#047857] text-white px-4 py-2.5 text-sm font-bold disabled:opacity-50 transition-colors"
-              >
-                {recordingClaim ? 'Recording...' : 'Confirm Payment'}
-              </button>
-            </div>
-          )}
-        </section>
-      )}
-
-      {/* Stretch: Business Query Result Display */}
-      {result?.parsed?.intent === 'query_business' && result.query_result && (
-        <section className="rounded-2xl bg-[#FFFFFF] border border-[#E6E4DD] p-5 space-y-3 animate-fade-up">
-          <h3 className="text-sm font-bold text-[#18181B]">
-            Business Query Result ({result.query_result.query_type.replaceAll('_', ' ')})
-          </h3>
-          <pre className="rounded-xl bg-[#FAF9F6] border border-[#EFECE6] p-3.5 text-xs overflow-x-auto text-[#44403C]">
-            {JSON.stringify(result.query_result, null, 2)}
-          </pre>
-        </section>
-      )}
+        </div>
+      </div>
     </div>
   );
 }

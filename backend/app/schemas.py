@@ -343,3 +343,27 @@ class ReminderPreviewResponse(BaseModel):
     balance_paisa: int
     en: str
     roman_ur: str
+
+
+# ---------------------------------------------------------------------------
+# Tamper-Evident Khata Audit Chain
+# ---------------------------------------------------------------------------
+class SealedAuditEntryOut(BaseModel):
+    id: int
+    event: str
+    entity: str
+    entity_id: int
+    summary: str
+    prev_hash_short: str
+    entry_hash_short: str
+    created_at: datetime
+
+
+class AuditChainVerifyResponse(BaseModel):
+    valid: bool
+    total_entries: int
+    sealed_entries: int
+    head_hash: str | None = None
+    broken_at_id: int | None = None
+    message: str
+    recent_entries: list[SealedAuditEntryOut] = Field(default_factory=list)

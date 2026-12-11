@@ -14,7 +14,6 @@ from sqlalchemy.orm import Session
 
 from app.db import SessionLocal, init_db, utc_now
 from app.models import (
-    AuditLog,
     CreditLedgerEntry,
     Customer,
     Order,
@@ -22,6 +21,7 @@ from app.models import (
     Payment,
     Product,
 )
+from app.services.audit_service import append_sealed_audit
 
 # ---------------------------------------------------------------------------
 # SYNTHETIC DATA: Demo General Store (25 Products)
@@ -385,20 +385,20 @@ def _seed_approved_order(
             )
         )
 
-    db.add(
-        AuditLog(
-            event="order_approved",
-            entity="order",
-            entity_id=order.id,
-            detail={
-                "source": "synthetic_seed",
-                "total_paisa": total_paisa,
-                "paid_paisa": paid_paisa,
-                "unpaid_paisa": unpaid_paisa,
-            },
-            created_at=ts,
-        )
+    append_sealed_audit(
+        db,
+        event="order_approved",
+        entity="order",
+        entity_id=order.id,
+        payload={
+            "source": "synthetic_seed",
+            "total_paisa": total_paisa,
+            "paid_paisa": paid_paisa,
+            "unpaid_paisa": unpaid_paisa,
+        },
+        created_at=ts,
     )
+    db.flush()
 
 
 def seed_database(db: Session) -> dict[str, int]:

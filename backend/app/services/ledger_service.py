@@ -21,6 +21,7 @@ from app.schemas import (
     ReminderPreviewResponse,
     UdhaarGuardResult,
 )
+from app.services.audit_service import append_sealed_audit
 
 
 def format_pkr(paisa: int) -> str:
@@ -192,20 +193,19 @@ def record_verified_payment(
             description=f"Verified repayment via {method}{ref_suffix}",
         )
     )
-    db.add(
-        AuditLog(
-            event="payment_recorded",
-            entity="payment",
-            entity_id=payment.id,
-            detail={
-                "customer_id": customer_id,
-                "amount_paisa": amount_paisa,
-                "method": method,
-                "reference": reference,
-                "idempotency_key": idempotency_key,
-                "allow_advance": allow_advance,
-            },
-        )
+    append_sealed_audit(
+        db,
+        event="payment_recorded",
+        entity="payment",
+        entity_id=payment.id,
+        payload={
+            "customer_id": customer_id,
+            "amount_paisa": amount_paisa,
+            "method": method,
+            "reference": reference,
+            "idempotency_key": idempotency_key,
+            "allow_advance": allow_advance,
+        },
     )
     db.commit()
     db.refresh(payment)

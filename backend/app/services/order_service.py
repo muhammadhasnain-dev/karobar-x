@@ -25,6 +25,7 @@ from app.schemas import (
     OrderOut,
     PaymentOut,
 )
+from app.services.audit_service import append_sealed_audit
 from app.services.billing_service import compute_line_total_paisa
 from app.services.ledger_service import (
     format_pkr,
@@ -313,18 +314,17 @@ def approve_order(
         order.payment_status = "verified" if verified_paid_paisa > 0 else "unverified"
         order.approved_at = utc_now()
 
-        db.add(
-            AuditLog(
-                event="order_approved",
-                entity="order",
-                entity_id=order.id,
-                detail={
-                    "customer_id": order.customer_id,
-                    "total_paisa": order.total_paisa,
-                    "verified_paid_paisa": verified_paid_paisa,
-                    "unpaid_paisa": unpaid_paisa,
-                },
-            )
+        append_sealed_audit(
+            db,
+            event="order_approved",
+            entity="order",
+            entity_id=order.id,
+            payload={
+                "customer_id": order.customer_id,
+                "total_paisa": order.total_paisa,
+                "verified_paid_paisa": verified_paid_paisa,
+                "unpaid_paisa": unpaid_paisa,
+            },
         )
 
         db.commit()

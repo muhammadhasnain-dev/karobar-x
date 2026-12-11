@@ -20,7 +20,7 @@ from app.ai_schemas import (
 )
 from app.db import create_db_engine, get_db, init_db
 from app.main import app
-from app.models import CreditLedgerEntry, Customer, Order, Payment, Product
+from app.models import AuditLog, CreditLedgerEntry, Customer, Order, Payment, Product
 from app.seed import seed_database
 from app.services.ledger_service import udhaar_guard
 from app.services.order_service import approve_order
@@ -462,3 +462,44 @@ def test_dashboard_health_and_stretch_reminders(test_env):
     assert rem.status_code == 200
     assert "Bilal Ahmed" in rem.json()["en"]
     assert "Rs 2,650" in rem.json()["roman_ur"]
+
+
+def test_tamper_evident_audit_chain_detects_tampering(test_env):
+    """SHA-256 sealed khata chain verifies intact and catches 1-paisa tampering."""
+    client, SessionCls = test_env
+
+    # Initial seeded chain should be valid
+    initial = client.get("/audit/verify").json()
+    assert initial["valid"] is True
+    assert initial["sealed_entries"] == 4
+    assert initial["head_hash"] is not None
+
+    # Approve a new order -> chain grows and stays valid
+    tariq = next(c for c in client.get("/customers").json() if c["name"] == "Tariq Mahmood")
+    sugar = next(p for p in client.get("/products").json() if p["name"] == "Sugar")
+    order = client.post(
+        "/orders",
+        json={"customer_id": tariq["id"], "lines": [{"product_id": sugar["id"], "quantity": 1}]},
+    ).json()
+    assert client.post(f"/orders/{order['id']}/approve").status_code == 200
+
+    after_approve = client.get("/audit/verify").json()
+    assert after_approve["valid"] is True
+    assert after_approve["sealed_entries"] == 5
+    assert after_approve["head_hash"] != initial["head_hash"]
+
+    # Tamper with 1 paisa directly in SQLite audit_log -> verification must fail!
+    with SessionCls() as db:
+        first_row = db.scalar(select(AuditLog).order_by(AuditLog.id.asc()).limit(1))
+        assert first_row is not None
+        tampered = dict(first_row.detail)
+        tampered_payload = dict(tampered["payload"])
+        tampered_payload["total_paisa"] = int(tampered_payload["total_paisa"]) + 1
+        tampered["payload"] = tampered_payload
+        first_row.detail = tampered
+        tampered_id = first_row.id
+        db.commit()
+
+    broken = client.get("/audit/verify").json()
+    assert broken["valid"] is False
+    assert broken["broken_at_id"] == tampered_id

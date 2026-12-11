@@ -20,6 +20,7 @@ from app.exceptions import APIError
 from app.models import Customer, Order, Product
 from app.schemas import (
     AIHealthStatus,
+    AuditChainVerifyResponse,
     CustomerCreate,
     CustomerLedgerResponse,
     CustomerOut,
@@ -40,6 +41,7 @@ from app.schemas import (
     TopDebtorOut,
 )
 from app.seed import seed_database
+from app.services.audit_service import verify_audit_chain
 from app.services.billing_service import process_customer_message
 from app.services.ledger_service import (
     build_reminder_preview,
@@ -471,3 +473,17 @@ def reminder_preview_endpoint(
     payload: ReminderPreviewRequest, db: Session = Depends(get_db)
 ) -> ReminderPreviewResponse:
     return build_reminder_preview(db, payload.customer_id)
+
+
+# ---------------------------------------------------------------------------
+# Tamper-Evident Khata Audit Chain Verification
+# ---------------------------------------------------------------------------
+@app.get(
+    "/audit/verify",
+    response_model=AuditChainVerifyResponse,
+    tags=["Khata Integrity"],
+)
+def verify_audit_chain_endpoint(
+    db: Session = Depends(get_db),
+) -> AuditChainVerifyResponse:
+    return AuditChainVerifyResponse(**verify_audit_chain(db))

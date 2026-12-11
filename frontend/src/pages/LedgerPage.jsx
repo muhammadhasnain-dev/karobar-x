@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { api } from '../api/client';
 import PageHeader from '../components/PageHeader';
+import KhataIntegrityCard from '../components/KhataIntegrityCard';
 import { EmptyState, ErrorBanner, LoadingSkeleton } from '../components/UIPrimitives';
 import {
   createIdempotencyKey,
@@ -169,6 +170,8 @@ export default function LedgerPage() {
       />
 
       <ErrorBanner message={error} onDismiss={() => setError('')} />
+
+      <KhataIntegrityCard refreshKey={ledger?.entries?.length || 0} />
 
       {loadingList ? (
         <LoadingSkeleton rows={5} />

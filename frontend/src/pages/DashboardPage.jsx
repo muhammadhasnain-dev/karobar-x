@@ -13,6 +13,7 @@ import PageHeader from '../components/PageHeader';
 import CountUp from '../components/CountUp';
 import StatCard from '../components/StatCard';
 import ProofOfAIStrip from '../components/ProofOfAIStrip';
+import KhataIntegrityCard from '../components/KhataIntegrityCard';
 import { EmptyState, ErrorBanner, LoadingSkeleton } from '../components/UIPrimitives';
 import { formatPkr } from '../utils/format';
 
@@ -218,6 +219,9 @@ export default function DashboardPage() {
               </div>
             )}
           </section>
+
+          {/* Sealed Khata Chain & Active AI Guardrails */}
+          <KhataIntegrityCard />
         </>
       )}
     </div>

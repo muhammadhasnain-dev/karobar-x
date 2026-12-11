@@ -86,4 +86,6 @@ export const api = {
 
   previewReminder: (customerId) =>
     request('/reminders/preview', { method: 'POST', body: { customer_id: customerId } }),
+
+  verifyAuditChain: () => request('/audit/verify'),
 };

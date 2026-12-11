@@ -114,6 +114,16 @@ export default function CopilotPage() {
   const [recordingClaim, setRecordingClaim] = useState(false);
   const [claimRecorded, setClaimRecorded] = useState(null);
   const claimKeyRef = useRef(null);
+  const textareaRef = useRef(null);
+
+  useEffect(() => {
+    const el = textareaRef.current;
+    if (!el) return;
+    el.style.height = 'auto';
+    const nextHeight = Math.min(el.scrollHeight, 240);
+    el.style.height = `${nextHeight}px`;
+    el.style.overflowY = el.scrollHeight > 240 ? 'auto' : 'hidden';
+  }, [messageText]);
 
   useEffect(() => {
     let active = true;
@@ -748,9 +758,10 @@ export default function CopilotPage() {
                 Customer Message
               </label>
               <textarea
+                ref={textareaRef}
                 id="customer-message"
                 dir="auto"
-                rows={3}
+                rows={2}
                 value={messageText}
                 onChange={(e) => setMessageText(e.target.value)}
                 onKeyDown={(e) => {
@@ -760,7 +771,7 @@ export default function CopilotPage() {
                   }
                 }}
                 placeholder="Paste WhatsApp message here (Roman Urdu, Urdu script, or English)"
-                className="font-urdu w-full rounded-2xl border border-line bg-paper px-4 py-3 text-base text-ink placeholder:text-ink-3 focus:outline-none focus:bg-card focus:border-brand transition-colors resize-y"
+                className="font-urdu w-full min-h-[76px] rounded-2xl border border-line bg-paper px-4 py-3 text-base text-ink placeholder:text-ink-3 focus:outline-none focus:bg-card focus:border-brand transition-colors resize-none overflow-hidden"
               />
             </div>
 

@@ -33,15 +33,17 @@ const GUARDRAILS = [
 export default function KhataIntegrityCard({ refreshKey = 0 }) {
   const [audit, setAudit] = useState(null);
   const [verifying, setVerifying] = useState(false);
+  const [isSimulated, setIsSimulated] = useState(false);
   const [showChain, setShowChain] = useState(false);
   const [error, setError] = useState('');
 
-  async function runVerification() {
+  async function runVerification(simulateTamper = false) {
     setVerifying(true);
     setError('');
     try {
-      const data = await api.verifyAuditChain();
+      const data = await api.verifyAuditChain(simulateTamper);
       setAudit(data);
+      setIsSimulated(simulateTamper);
     } catch (err) {
       setError(err.message);
     } finally {
@@ -50,7 +52,7 @@ export default function KhataIntegrityCard({ refreshKey = 0 }) {
   }
 
   useEffect(() => {
-    runVerification();
+    runVerification(false);
   }, [refreshKey]);
 
   const isValid = audit ? audit.valid : true;
@@ -111,11 +113,17 @@ export default function KhataIntegrityCard({ refreshKey = 0 }) {
           <button
             type="button"
             disabled={verifying}
-            onClick={runVerification}
+            onClick={() => runVerification(false)}
             className="inline-flex items-center gap-1.5 rounded-xl border border-line bg-paper hover:bg-paper-2 px-3 py-1.5 text-xs font-semibold text-ink disabled:opacity-50 transition-colors cursor-pointer"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${verifying ? 'animate-spin' : ''}`} />
-            <span>{verifying ? 'Verifying...' : 'Verify Chain'}</span>
+            <span>
+              {verifying
+                ? 'Verifying...'
+                : isSimulated
+                ? 'Restore Live Check'
+                : 'Verify Chain'}
+            </span>
           </button>
         </div>
       </div>
@@ -151,18 +159,40 @@ export default function KhataIntegrityCard({ refreshKey = 0 }) {
                 </span>
               </div>
 
-              <button
-                type="button"
-                onClick={() => setShowChain((v) => !v)}
-                className="inline-flex items-center gap-1 text-xs font-semibold text-brand hover:underline cursor-pointer"
-              >
-                <span>{showChain ? 'Hide Sealed Chain' : 'Inspect Sealed Chain'}</span>
-                {showChain ? (
-                  <ChevronUp className="w-3.5 h-3.5" />
-                ) : (
-                  <ChevronDown className="w-3.5 h-3.5" />
+              <div className="flex flex-wrap items-center gap-3">
+                {showChain && (
+                  <button
+                    type="button"
+                    disabled={verifying}
+                    onClick={() => runVerification(!isSimulated)}
+                    className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition-colors cursor-pointer disabled:opacity-50 ${
+                      isSimulated
+                        ? 'border-ok-line bg-ok-soft text-ok'
+                        : 'border-danger-line bg-danger-soft text-danger hover:brightness-95'
+                    }`}
+                  >
+                    <ShieldAlert className="w-3 h-3" />
+                    <span>
+                      {isSimulated
+                        ? 'Restore Live Verification'
+                        : 'Test Tamper Detection (+Rs 100)'}
+                    </span>
+                  </button>
                 )}
-              </button>
+
+                <button
+                  type="button"
+                  onClick={() => setShowChain((v) => !v)}
+                  className="inline-flex items-center gap-1 text-xs font-semibold text-brand hover:underline cursor-pointer"
+                >
+                  <span>{showChain ? 'Hide Sealed Chain' : 'Inspect Sealed Chain'}</span>
+                  {showChain ? (
+                    <ChevronUp className="w-3.5 h-3.5" />
+                  ) : (
+                    <ChevronDown className="w-3.5 h-3.5" />
+                  )}
+                </button>
+              </div>
             </div>
 
             {showChain && (

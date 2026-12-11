@@ -87,7 +87,10 @@ export const api = {
   previewReminder: (customerId) =>
     request('/reminders/preview', { method: 'POST', body: { customer_id: customerId } }),
 
-  verifyAuditChain: () => request('/audit/verify'),
+  verifyAuditChain: (simulateTamper = false) =>
+    request('/audit/verify', {
+      params: simulateTamper ? { simulate_tamper: 'true' } : undefined,
+    }),
 
   transcribeVoice: async (wavBlob, language = 'ur-PK') => {
     const formData = new FormData();

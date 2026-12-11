@@ -485,9 +485,12 @@ def reminder_preview_endpoint(
     tags=["Khata Integrity"],
 )
 def verify_audit_chain_endpoint(
+    simulate_tamper: bool = Query(default=False),
     db: Session = Depends(get_db),
 ) -> AuditChainVerifyResponse:
-    return AuditChainVerifyResponse(**verify_audit_chain(db))
+    return AuditChainVerifyResponse(
+        **verify_audit_chain(db, simulate_tamper=simulate_tamper)
+    )
 
 
 # ---------------------------------------------------------------------------

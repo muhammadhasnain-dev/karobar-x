@@ -99,12 +99,19 @@ def _describe_entry(row: AuditLog, payload: dict[str, Any]) -> str:
     return f"{row.event} ({row.entity} #{row.entity_id})"
 
 
-def verify_audit_chain(db: Session) -> dict[str, Any]:
-    """Replay and cryptographically verify every sealed row in audit_log."""
+def verify_audit_chain(db: Session, *, simulate_tamper: bool = False) -> dict[str, Any]:
+    """Replay and cryptographically verify every sealed row in audit_log.
+
+    When simulate_tamper=True, performs a non-destructive in-memory +Rs 100
+    alteration on the first sealed entry (zero DB writes) to demonstrate
+    live SHA-256 tamper detection.
+    """
     rows = list(db.scalars(select(AuditLog).order_by(AuditLog.id.asc())).all())
     expected_prev = GENESIS_HASH
     valid = True
     broken_at_id: int | None = None
+    broken_expected: str | None = None
+    broken_recomputed: str | None = None
     sealed_count = 0
     head_hash: str | None = None
     sealed_summaries: list[dict[str, Any]] = []
@@ -120,18 +127,29 @@ def verify_audit_chain(db: Session) -> dict[str, Any]:
             continue
 
         sealed_count += 1
+        check_payload = dict(payload)
+        if simulate_tamper and sealed_count == 1:
+            if "total_paisa" in check_payload:
+                check_payload["total_paisa"] = int(check_payload["total_paisa"]) + 10000
+            elif "amount_paisa" in check_payload:
+                check_payload["amount_paisa"] = int(check_payload["amount_paisa"]) + 10000
+            else:
+                check_payload["_tampered"] = True
+
         recomputed = compute_entry_hash(
             prev_hash=str(stored_prev or ""),
             event=row.event,
             entity=row.entity,
             entity_id=row.entity_id,
-            payload=payload,
+            payload=check_payload,
         )
 
         if stored_prev != expected_prev or stored_hash != recomputed:
             valid = False
             if broken_at_id is None:
                 broken_at_id = row.id
+                broken_expected = str(stored_hash)[:12]
+                broken_recomputed = recomputed[:12]
 
         expected_prev = str(stored_hash)
         head_hash = str(stored_hash)
@@ -152,6 +170,12 @@ def verify_audit_chain(db: Session) -> dict[str, Any]:
         message = "No sealed khata entries yet. Approve an order or record a payment to start the chain."
     elif valid:
         message = f"All {sealed_count} sealed khata entries verified intact with SHA-256."
+    elif simulate_tamper:
+        message = (
+            f"Tamper test caught alteration on Entry #{broken_at_id} (+Rs 100): "
+            f"seal {broken_expected}… did not match recomputed {broken_recomputed}…. "
+            "Real khata was not modified."
+        )
     else:
         message = (
             f"Tampering detected at audit entry #{broken_at_id}. "

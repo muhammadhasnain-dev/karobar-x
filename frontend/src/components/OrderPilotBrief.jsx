@@ -8,11 +8,18 @@ import {
 } from 'lucide-react';
 import { formatPkr, rupeesInputToPaisa } from '../utils/format';
 
+const INTENT_LABELS = {
+  create_order: 'New Order',
+  record_payment: 'Payment Claim',
+  query_business: 'Shop Query',
+  unclear: 'Needs Details',
+};
+
 /**
- * Proactive, value-focused OrderPilot assistant summary.
- * Dynamically synthesizes key findings, missing/unverified flags, and concrete
- * next actions whenever new input, customer context, or verification state updates.
- * Uses backend-provided numbers only (zero client-side price/total arithmetic).
+ * Natural, shopkeeper-friendly OrderPilot summary card.
+ * Highlights what was understood, flags anything missing or unconfirmed,
+ * and suggests a clear next step in plain language.
+ * Uses backend-provided numbers only.
  */
 export default function OrderPilotBrief({
   result,
@@ -30,8 +37,6 @@ export default function OrderPilotBrief({
 
   const { parsed, proposed_order: proposedOrder, guard, clarification } = result;
   const intent = parsed.intent;
-  const engineLabel =
-    parsed.meta?.ai_mode === 'bedrock' ? 'Amazon Bedrock' : 'Local fallback';
 
   const findings = [];
   const flags = [];
@@ -40,35 +45,37 @@ export default function OrderPilotBrief({
 
   if (approvedOrder) {
     findings.push(
-      `Order #${approvedOrder.id} is approved for ${approvedOrder.customer_name}. Total bill is ${formatPkr(
+      `Order #${approvedOrder.id} is saved for ${approvedOrder.customer_name} — ${formatPkr(
         approvedOrder.total_paisa
-      )}, with ${formatPkr(approvedOrder.verified_paid_paisa)} verified paid and ${formatPkr(
+      )} total, ${formatPkr(approvedOrder.verified_paid_paisa)} received, and ${formatPkr(
         approvedOrder.unpaid_paisa
-      )} posted to udhaar.`
+      )} added to udhaar.`
     );
     nextAction =
-      'Copy the templated Roman Urdu or English confirmation draft on the right and paste it into WhatsApp, or click New Message for the next customer.';
+      'Copy the receipt draft on the right to share on WhatsApp, or start a new message.';
   } else if (intent === 'create_order') {
     const lineCount = editableLines.length;
-    const customerLabel = selectedCustomer ? selectedCustomer.name : 'no selected customer';
+    const customerLabel = selectedCustomer ? selectedCustomer.name : 'this customer';
 
     if (lineCount > 0) {
       const totalPhrase = linesModified
-        ? 'total will be recalculated on approval'
-        : `server-priced at ${formatPkr(proposedOrder?.total_paisa || 0)}`;
+        ? 'total updates when you approve'
+        : `${formatPkr(proposedOrder?.total_paisa || 0)} from your shop rates`;
       findings.push(
-        `Matched ${lineCount} catalog item${lineCount === 1 ? '' : 's'} for ${customerLabel} (${totalPhrase}) via ${engineLabel}.`
+        `Ready to bill ${lineCount} item${
+          lineCount === 1 ? '' : 's'
+        } for ${customerLabel} — ${totalPhrase}.`
       );
     } else {
       findings.push(
-        `Detected an order request in ${parsed.language}, but no items are matched to catalog products yet.`
+        'This looks like an order, though none of the items matched your shop list yet.'
       );
     }
 
     if (!selectedCustomer) {
       flags.push({
         tone: 'warn',
-        text: 'No customer account selected. Choose a customer above to evaluate UdhaarGuard and unlock approval.',
+        text: 'Pick a customer above so we can check their udhaar limit before approving.',
       });
     }
 
@@ -80,10 +87,10 @@ export default function OrderPilotBrief({
           unitMismatchCount > 0
             ? `${unresolvedItems.length} item${
                 unresolvedItems.length === 1 ? '' : 's'
-              } flagged (${unitMismatchCount} unit mismatch). Confirm the right shop unit or pick a candidate below.`
+              } used a different unit. Pick the right shop item or confirm the unit below.`
             : `${unresolvedItems.length} item${
                 unresolvedItems.length === 1 ? '' : 's'
-              } could not be matched confidently. Select from the closest catalog candidates below.`,
+              } could not be matched clearly. Choose from the suggestions below.`,
       });
     }
 
@@ -91,11 +98,9 @@ export default function OrderPilotBrief({
     if (lowStockLines.length > 0) {
       flags.push({
         tone: 'danger',
-        text: `${lowStockLines.length} item${
-          lowStockLines.length === 1 ? '' : 's'
-        } exceed available stock (${lowStockLines
+        text: `Not enough stock for ${lowStockLines
           .map((l) => l.product_name)
-          .join(', ')}). Reduce quantity or restock before approving.`,
+          .join(', ')}. Lower the quantity or restock before approving.`,
       });
     }
 
@@ -104,134 +109,123 @@ export default function OrderPilotBrief({
     if (promisedPaisa !== null && promisedPaisa > 0 && verifiedPaisa === 0) {
       flags.push({
         tone: 'warn',
-        text: `Customer promised ${formatPkr(
+        text: `The customer mentioned paying ${formatPkr(
           promisedPaisa
-        )}, which stays unverified until you confirm receipt.`,
+        )}. Double-check you received it before counting it.`,
       });
       if (onUsePromisedAsVerified) {
         quickAction = {
-          label: `Apply promised ${formatPkr(promisedPaisa)} as verified`,
+          label: `Count ${formatPkr(promisedPaisa)} as received`,
           onClick: onUsePromisedAsVerified,
         };
       }
     } else if (verifiedPaisa > 0) {
       findings.push(
-        `Verified payment of ${formatPkr(verifiedPaisa)} is ready to be recorded on approval.`
+        `${formatPkr(verifiedPaisa)} marked as received and ready to record.`
       );
     }
 
     if (guard?.level === 'over_limit') {
       flags.push({
         tone: 'danger',
-        text: `UdhaarGuard flagged an over-limit balance (${formatPkr(
+        text: `This order takes the balance to ${formatPkr(
           guard.balance_after_paisa
-        )} vs ${formatPkr(guard.credit_limit_paisa)} limit). Consider requesting partial cash before approving.`,
+        )}, above the ${formatPkr(
+          guard.credit_limit_paisa
+        )} limit. Consider asking for partial cash.`,
       });
     } else if (guard?.level === 'warning') {
       flags.push({
         tone: 'warn',
-        text: `Customer is approaching their ${formatPkr(
+        text: `Balance is getting close to the ${formatPkr(
           guard.credit_limit_paisa
-        )} credit limit. Confirm repayment terms before approving.`,
+        )} udhaar limit.`,
       });
     }
 
     if (clarification?.needed) {
       nextAction =
-        'Reply in the Clarification card below with the customer’s confirmed quantity or unit, then click Re-run with Answer.';
+        'Enter the customer’s confirmed quantity or unit below and re-run.';
     } else if (unresolvedItems.length > 0) {
       nextAction =
-        'Pick the matching product candidates below so all ordered items are added to the bill.';
+        'Select the matching products below to add them to the bill.';
     } else if (lowStockLines.length > 0) {
       nextAction =
-        'Adjust the highlighted item quantities in the bill preview so they fit available stock before approving.';
+        'Adjust the low-stock item quantities in the bill before approving.';
     } else if (!selectedCustomer) {
-      nextAction = 'Select or add a customer account at the top to enable order approval.';
+      nextAction = 'Select a customer account at the top to approve this order.';
     } else if (promisedPaisa !== null && promisedPaisa > 0 && verifiedPaisa === 0) {
-      nextAction =
-        'Confirm whether you received the promised amount in the Payment Verification panel, then click Approve Order & Update Ledger.';
+      nextAction = `Check if you received the ${formatPkr(
+        promisedPaisa
+      )}, then tap Approve Order.`;
     } else {
-      nextAction =
-        'Review the highlighted evidence and receipt lines, then click Approve Order & Update Ledger.';
+      nextAction = 'Review the bill on the right and tap Approve Order when ready.';
     }
   } else if (intent === 'record_payment') {
     const pay = parsed.payment;
     if (claimRecorded) {
       findings.push(
-        `Verified repayment of ${formatPkr(claimRecorded.amount_paisa)} via ${
+        `Recorded ${formatPkr(claimRecorded.amount_paisa)} via ${
           claimRecorded.method
-        } has been posted to the customer's ledger.`
+        } and updated the customer’s khata.`
       );
-      nextAction =
-        'Open Udhaar Ledger to view the updated balance, or click New Message to process another customer.';
+      nextAction = 'Check Udhaar Ledger to see the new balance, or start a new message.';
     } else {
       findings.push(
-        `Detected an unverified payment claim${
-          pay?.claimed_amount ? ` of Rs ${pay.claimed_amount}` : ''
+        `Customer says they sent${
+          pay?.claimed_amount ? ` Rs ${pay.claimed_amount}` : ' a payment'
         }${pay?.method ? ` via ${pay.method}` : ''}${
-          pay?.reference ? ` (Ref: ${pay.reference})` : ''
+          pay?.reference ? ` (Ref ${pay.reference})` : ''
         }.`
       );
       flags.push({
         tone: 'warn',
-        text: 'Customer payment claims never update the khata automatically. Check your cash drawer or JazzCash/Easypaisa SMS first.',
+        text: 'Nothing is credited yet. Check your cash or JazzCash/Easypaisa SMS before confirming.',
       });
       if (!selectedCustomer) {
         flags.push({
           tone: 'warn',
-          text: 'Select the customer account above so this repayment credits the right ledger.',
+          text: 'Select the customer above so this repayment goes to the right account.',
         });
       }
       if (pay?.claimed_amount && onUseClaimedAsVerified && !verifiedAmountRupees) {
         quickAction = {
-          label: `Prefill claimed Rs ${pay.claimed_amount}`,
+          label: `Fill in Rs ${pay.claimed_amount}`,
           onClick: onUseClaimedAsVerified,
         };
       }
-      nextAction =
-        'Enter the verified amount you actually received, confirm the method and reference, and click Confirm Payment.';
+      nextAction = 'Enter the amount you received and tap Confirm Payment.';
     }
   } else if (intent === 'query_business') {
-    findings.push(
-      `Executed read-only shop query (${(result.query_result?.query_type || 'business_query').replaceAll(
-        '_',
-        ' '
-      )}) directly against your database.`
-    );
-    nextAction =
-      'Review the query result below, or paste a customer order message to create a new bill.';
+    findings.push('Pulled live numbers from your shop records below.');
+    nextAction = 'Review the result below, or paste a customer order message.';
   } else {
-    findings.push(
-      'OrderPilot could not identify a clear order, payment claim, or shop query in this message.'
-    );
+    findings.push('Could not spot a clear order or payment in this message.');
     flags.push({
       tone: 'warn',
-      text: 'No database changes were made. Specific item names and quantities (for example, 2 kilo cheeni) are needed to draft a bill.',
+      text: 'Nothing was saved. Item names and quantities (like 2 kilo cheeni) are needed to draft a bill.',
     });
-    nextAction =
-      'Ask the customer to confirm the item names and quantities, or enter their reply in the Clarification box below.';
+    nextAction = 'Ask the customer for item names and quantities, or type their reply below.';
   }
 
   return (
     <section
-      aria-label="OrderPilot analysis brief"
+      aria-label="OrderPilot summary"
       className="rounded-3xl bg-card border border-line p-4 sm:p-5 shadow-2xs space-y-3 animate-fade-up"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2.5">
           <div className="w-7 h-7 rounded-lg bg-brand-soft text-brand flex items-center justify-center shrink-0">
             <ClipboardCheck className="w-4 h-4" strokeWidth={1.85} />
           </div>
           <div>
-            <h3 className="text-sm font-bold text-ink leading-tight">OrderPilot Brief</h3>
-            <p className="text-[11px] text-ink-3">
-              Key findings, verification checks, and recommended next step
-            </p>
+            <h3 className="text-sm font-bold text-ink leading-tight">OrderPilot Summary</h3>
+            <p className="text-[11px] text-ink-3">Quick check before you approve</p>
           </div>
         </div>
 
         <span className="rounded-full border border-line bg-paper px-2.5 py-0.5 text-[11px] font-semibold text-ink-2">
-          {approvedOrder ? 'Completed' : intent.replace('_', ' ')}
+          {approvedOrder ? 'Approved' : INTENT_LABELS[intent] || 'Order'}
         </span>
       </div>
 
@@ -247,7 +241,7 @@ export default function OrderPilotBrief({
 
       {/* Flags / Attention Items */}
       {flags.length > 0 && (
-        <div className="space-y-1.5 pt-1">
+        <div className="space-y-1.5 pt-0.5">
           {flags.map((flag, idx) => {
             const isDanger = flag.tone === 'danger';
             return (
@@ -276,7 +270,7 @@ export default function OrderPilotBrief({
         <div className="flex items-start gap-2 text-xs text-ink-2">
           <Info className="w-3.5 h-3.5 text-brand shrink-0 mt-0.5" strokeWidth={2} />
           <span>
-            <strong className="text-ink">Next step:</strong> {nextAction}
+            <strong className="text-ink">Next:</strong> {nextAction}
           </span>
         </div>
 

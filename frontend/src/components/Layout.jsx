@@ -1,13 +1,12 @@
 import { useEffect, useState } from 'react';
 import { NavLink, Outlet } from 'react-router-dom';
 import {
-  Sparkles,
+  ClipboardList,
   LayoutDashboard,
   Package,
   BookOpen,
   ReceiptText,
   Store,
-  ShieldAlert,
   Menu,
   X,
 } from 'lucide-react';
@@ -17,10 +16,10 @@ import TruckArtBand from './TruckArtBand';
 const NAV_ITEMS = [
   {
     to: '/',
-    label: 'AI Copilot',
+    label: 'OrderPilot',
     urdu: 'آپ کا AI منشی',
-    shortLabel: 'Copilot',
-    icon: Sparkles,
+    shortLabel: 'OrderPilot',
+    icon: ClipboardList,
     end: true,
   },
   {
@@ -74,15 +73,9 @@ export default function Layout() {
 
   return (
     <div className="min-h-screen flex flex-col bg-paper paper-grain text-ink">
-      {/* Persistent Synthetic Data Banner */}
-      <div className="no-print sticky top-0 z-40 bg-walnut border-b border-gold/20 px-4 py-1.5 text-center text-[11px] font-medium tracking-wide text-gold-soft flex items-center justify-center gap-2">
-        <ShieldAlert className="w-3.5 h-3.5 shrink-0 text-gold" />
-        <span>Demo Mode - Sample/Synthetic Business Data</span>
-      </div>
-
       <div className="flex flex-1 min-h-0">
         {/* Desktop Walnut & Gold Leather Khata Sidebar */}
-        <aside className="no-print hidden md:flex md:w-72 shrink-0 flex-col bg-walnut bg-[radial-gradient(circle_at_top_left,rgba(217,164,65,0.08),transparent_55%)] border-r border-gold/20 sticky top-[30px] h-[calc(100vh-30px)]">
+        <aside className="no-print hidden md:flex md:w-72 shrink-0 flex-col bg-walnut bg-[radial-gradient(circle_at_top_left,rgba(217,164,65,0.08),transparent_55%)] border-r border-gold/20 sticky top-0 h-screen">
           <TruckArtBand />
 
           <div className="p-5 border-b border-gold/15">

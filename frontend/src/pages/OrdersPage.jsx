@@ -87,7 +87,7 @@ export default function OrdersPage() {
         <EmptyState
           title="No orders found"
           urdu="کوئی آرڈر نہیں"
-          description="Approve an order from the AI Order Copilot to see it listed here."
+          description="Approve an order from OrderPilot to see it listed here."
         />
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">

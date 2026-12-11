@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  Sparkles,
+  ScanSearch,
   UserPlus,
   Search,
   Send,
@@ -21,6 +21,7 @@ import { api } from '../api/client';
 import PageHeader from '../components/PageHeader';
 import TrustRail from '../components/TrustRail';
 import MessageBubble, { EVIDENCE_PALETTE } from '../components/MessageBubble';
+import OrderPilotBrief from '../components/OrderPilotBrief';
 import Receipt from '../components/Receipt';
 import CountUp from '../components/CountUp';
 import UdhaarGuardBanner from '../components/UdhaarGuardBanner';
@@ -604,7 +605,7 @@ export default function CopilotPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="AI Order Copilot"
+        title="OrderPilot"
         urdu="آپ کا AI منشی"
         description="Paste a customer message in Roman Urdu, Urdu or English. Check the evidence, verify payment and approve in three taps."
         actions={
@@ -776,7 +777,7 @@ export default function CopilotPage() {
                   onClick={() => handleProcess()}
                   className="inline-flex items-center justify-center gap-2 rounded-xl bg-brand hover:bg-brand-dark text-white px-5 py-2.5 text-sm font-semibold shadow-xs disabled:opacity-50 transition-all cursor-pointer"
                 >
-                  <Sparkles className="w-4 h-4" />
+                  <ScanSearch className="w-4 h-4" strokeWidth={1.85} />
                   <span>{processing ? 'Analyzing...' : 'Analyze Message'}</span>
                 </button>
               </div>
@@ -793,6 +794,30 @@ export default function CopilotPage() {
               onHoverIndex={setHoveredIndex}
               scanning={processing}
               meta={processing ? null : result?.parsed?.meta}
+            />
+          )}
+
+          {/* 2b. Proactive OrderPilot Brief (findings, missing/unverified flags, next steps) */}
+          {!processing && result && (
+            <OrderPilotBrief
+              result={result}
+              selectedCustomer={selectedCustomer}
+              editableLines={editableLines}
+              unresolvedItems={unresolvedItems}
+              linesModified={linesModified}
+              verifiedAmountRupees={verifiedAmountRupees}
+              approvedOrder={approvedOrder}
+              claimRecorded={claimRecorded}
+              onUsePromisedAsVerified={
+                promisedPaisa !== null && promisedPaisa > 0
+                  ? () => setVerifiedAmountRupees(String(promisedPaisa / 100))
+                  : null
+              }
+              onUseClaimedAsVerified={
+                result?.parsed?.payment?.claimed_amount
+                  ? () => setVerifiedAmountRupees(String(result.parsed.payment.claimed_amount))
+                  : null
+              }
             />
           )}
 

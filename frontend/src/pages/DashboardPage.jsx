@@ -6,7 +6,7 @@ import {
   AlertTriangle,
   PackageX,
   ArrowRight,
-  Sparkles,
+  ClipboardList,
 } from 'lucide-react';
 import { api } from '../api/client';
 import PageHeader from '../components/PageHeader';
@@ -96,8 +96,8 @@ export default function DashboardPage() {
                   to="/"
                   className="inline-flex items-center gap-2 rounded-xl bg-gold hover:brightness-105 text-walnut px-5 py-3 text-sm font-bold shadow-xs transition-all"
                 >
-                  <Sparkles className="w-4 h-4" />
-                  <span>Open AI Copilot</span>
+                  <ClipboardList className="w-4 h-4" strokeWidth={2} />
+                  <span>Open OrderPilot</span>
                 </Link>
               </div>
             </div>

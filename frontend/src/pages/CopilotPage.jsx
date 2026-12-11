@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   UserPlus,
   Search,
+  X,
   Send,
   CheckCircle2,
   Copy,
@@ -132,10 +133,6 @@ export default function CopilotPage() {
         if (!active) return;
         setProducts(prods);
         setCustomers(custs);
-        if (custs.length > 0) {
-          const tariq = custs.find((c) => c.name === 'Tariq Mahmood') || custs[0];
-          setSelectedCustomerId(String(tariq.id));
-        }
       })
       .catch((err) => {
         if (active) setError(err.message);
@@ -643,47 +640,66 @@ export default function CopilotPage() {
         <div className="lg:col-span-7 space-y-5">
           {/* 1. Composer + Customer Picker Card */}
           <section className="rounded-3xl bg-card border border-line p-5 shadow-2xs space-y-4">
-            {/* Customer Picker Row */}
-            <div className="flex flex-col sm:flex-row sm:items-end gap-3">
-              <div className="flex-1 min-w-0">
-                <label className="block text-xs font-semibold text-ink-2 mb-1.5">
+            {/* Customer Picker */}
+            <div className="space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <label className="text-xs font-semibold text-ink-2">
                   Customer Account
                 </label>
-                <div className="flex flex-col sm:flex-row gap-2">
-                  <div className="relative sm:w-44 flex items-center">
-                    <Search className="w-3.5 h-3.5 text-ink-3 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-                    <input
-                      type="text"
-                      value={customerSearch}
-                      onChange={(e) => setCustomerSearch(e.target.value)}
-                      placeholder="Filter customer"
-                      className="w-full h-full rounded-xl border border-line bg-paper pl-8 pr-3 py-2 text-xs text-ink placeholder:text-ink-3 focus:outline-none focus:border-brand"
-                    />
-                  </div>
-                  <select
-                    value={selectedCustomerId}
-                    onChange={(e) => setSelectedCustomerId(e.target.value)}
-                    className="flex-1 rounded-xl border border-line bg-card px-3 py-2 text-sm font-semibold text-ink focus:outline-none focus:border-brand"
-                  >
-                    <option value="">Select customer</option>
-                    {filteredCustomers.map((c) => (
-                      <option key={c.id} value={c.id}>
-                        {c.name} — Udhaar: {formatPkr(c.balance_paisa)} / Limit{' '}
-                        {formatPkr(c.credit_limit_paisa)}
-                      </option>
-                    ))}
-                  </select>
-                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowAddCustomer((v) => !v)}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-line bg-paper px-3 py-1.5 text-xs font-semibold text-ink hover:bg-paper-2 transition-colors cursor-pointer"
+                >
+                  <UserPlus className="w-3.5 h-3.5 text-brand" />
+                  <span>Add New Customer</span>
+                </button>
               </div>
 
-              <button
-                type="button"
-                onClick={() => setShowAddCustomer((v) => !v)}
-                className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 rounded-xl border border-line bg-paper px-3.5 py-2 text-xs font-semibold text-ink hover:bg-paper-2 transition-colors"
-              >
-                <UserPlus className="w-3.5 h-3.5 text-brand" />
-                <span>Add New Customer</span>
-              </button>
+              <div className="flex flex-col sm:flex-row gap-2">
+                <div className="relative sm:w-48 shrink-0 flex items-center">
+                  <Search className="w-3.5 h-3.5 text-ink-3 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <input
+                    type="text"
+                    value={customerSearch}
+                    onChange={(e) => setCustomerSearch(e.target.value)}
+                    placeholder="Filter customer"
+                    className="w-full rounded-xl border border-line bg-paper pl-8 pr-7 py-2 text-xs text-ink placeholder:text-ink-3 focus:outline-none focus:bg-card focus:border-brand"
+                  />
+                  {customerSearch && (
+                    <button
+                      type="button"
+                      onClick={() => setCustomerSearch('')}
+                      aria-label="Clear customer filter"
+                      className="absolute right-2 top-1/2 -translate-y-1/2 p-0.5 rounded text-ink-3 hover:text-ink cursor-pointer"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                </div>
+
+                <select
+                  value={selectedCustomerId}
+                  onChange={(e) => setSelectedCustomerId(e.target.value)}
+                  className="flex-1 min-w-0 rounded-xl border border-line bg-card px-3 py-2 text-sm font-semibold text-ink focus:outline-none focus:border-brand"
+                >
+                  <option value="">
+                    {customerSearch.trim()
+                      ? filteredCustomers.length > 0
+                        ? `Select customer (${filteredCustomers.length} match${
+                            filteredCustomers.length === 1 ? '' : 'es'
+                          })`
+                        : 'No matching customers'
+                      : 'Select customer'}
+                  </option>
+                  {filteredCustomers.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name} — Udhaar: {formatPkr(c.balance_paisa)} / Limit{' '}
+                      {formatPkr(c.credit_limit_paisa)}
+                    </option>
+                  ))}
+                </select>
+              </div>
             </div>
 
             {/* Inline Add Customer Form */}

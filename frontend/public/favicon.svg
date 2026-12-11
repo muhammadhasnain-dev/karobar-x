@@ -1,6 +1,13 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="kxGold" x1="10" y1="8" x2="54" y2="56" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F8EBCB"/>
+      <stop offset="50%" stop-color="#D9A441"/>
+      <stop offset="100%" stop-color="#B67E1E"/>
+    </linearGradient>
+  </defs>
   <rect width="64" height="64" rx="16" fill="#2A1A12"/>
-  <rect x="3.5" y="3.5" width="57" height="57" rx="12.5" stroke="#D9A441" stroke-opacity="0.45" stroke-width="1.5"/>
-  <path d="M17 18V46M17 32L31 18M23.5 25.5L34 46" stroke="#D9A441" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M38.5 23L49.5 41M49.5 23L38.5 41" stroke="#F3E2BC" stroke-width="4.2" stroke-linecap="round"/>
+  <rect x="4" y="4" width="56" height="56" rx="12" stroke="#D9A441" stroke-opacity="0.4" stroke-width="1.5"/>
+  <path d="M16.5 18V46M16.5 32.5L31 18M23.5 25.5L33.5 46" stroke="url(#kxGold)" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M38.5 22.5L49.5 41.5M49.5 22.5L38.5 41.5" stroke="#F8EBCB" stroke-width="4" stroke-linecap="round"/>
 </svg>

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import BrandMark from './BrandMark';
 import TruckArtBand from './TruckArtBand';
 
 export default function LoadingScreen({ onDone }) {
@@ -37,11 +38,7 @@ export default function LoadingScreen({ onDone }) {
       <div className="flex-1 flex flex-col items-center justify-center px-6 text-center animate-fade-up">
         {/* Monogram Emblem */}
         <div className="relative mb-6">
-          <div className="w-20 h-20 rounded-3xl bg-walnut-2 border border-gold/50 flex items-center justify-center shadow-[0_20px_50px_-15px_rgba(0,0,0,0.65)]">
-            <span className="font-display text-3xl font-bold tracking-tight text-gold">
-              KX
-            </span>
-          </div>
+          <BrandMark size="lg" />
           <span
             aria-hidden="true"
             className="absolute -inset-2 rounded-[28px] border border-gold/20 pointer-events-none"
@@ -50,10 +47,10 @@ export default function LoadingScreen({ onDone }) {
 
         {/* Brand Title */}
         <h1 className="font-display text-4xl sm:text-5xl font-semibold tracking-tight text-gold-soft">
-          Karobar X
+          Karobar <span className="text-gold">X</span>
         </h1>
 
-        <p className="mt-2 text-sm sm:text-base font-medium text-gold-soft/75">
+        <p className="mt-2 text-sm sm:text-base font-medium tracking-wide text-gold-soft/80">
           Har Dukaan Ka Apna AI Manager
         </p>
 

@@ -11,6 +11,7 @@ import {
   X,
 } from 'lucide-react';
 import { api } from '../api/client';
+import BrandMark from './BrandMark';
 import TruckArtBand from './TruckArtBand';
 
 const NAV_ITEMS = [
@@ -80,14 +81,12 @@ export default function Layout() {
 
           <div className="p-5 border-b border-gold/15">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-walnut-2 border border-gold/50 flex items-center justify-center text-gold font-display font-bold text-base shadow-xs">
-                KX
-              </div>
+              <BrandMark size="md" />
               <div className="min-w-0">
-                <h1 className="font-display text-xl font-semibold tracking-tight text-gold-soft leading-tight">
-                  Karobar X
+                <h1 className="font-display text-[22px] font-semibold tracking-tight leading-none text-gold-soft">
+                  Karobar <span className="text-gold">X</span>
                 </h1>
-                <p className="text-[11px] text-gold-soft/60 truncate">
+                <p className="mt-1 text-[11px] tracking-wide text-gold-soft/75 truncate">
                   Har Dukaan Ka Apna AI Manager
                 </p>
               </div>
@@ -176,14 +175,12 @@ export default function Layout() {
             <TruckArtBand />
             <div className="flex items-center justify-between px-4 py-3">
               <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-lg bg-walnut-2 border border-gold/50 flex items-center justify-center text-gold font-display font-bold text-xs">
-                  KX
-                </div>
+                <BrandMark size="sm" />
                 <div>
                   <p className="font-display text-base font-semibold text-gold-soft leading-none">
-                    Karobar X
+                    Karobar <span className="text-gold">X</span>
                   </p>
-                  <p className="text-[11px] text-gold-soft/65 mt-0.5">
+                  <p className="text-[11px] text-gold-soft/70 mt-0.5">
                     {health?.shop_name || 'Madina General Store'}
                   </p>
                 </div>

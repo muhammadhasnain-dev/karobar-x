@@ -168,22 +168,23 @@ export default function KhataIntegrityCard({ refreshKey = 0 }) {
             {showChain && (
               <div className="mt-3 rounded-2xl border border-line bg-paper divide-y divide-line overflow-hidden animate-fade-up">
                 {audit.recent_entries.map((entry) => (
-                  <div
-                    key={entry.id}
-                    className="px-4 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 text-xs"
-                  >
-                    <div className="min-w-0">
-                      <p className="font-semibold text-ink truncate">
-                        #{entry.id} · {entry.summary}
+                  <div key={entry.id} className="px-4 py-3.5 space-y-2 text-xs">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <p className="font-semibold text-ink">
+                        Entry #{entry.id} · {entry.summary}
                       </p>
-                      <p className="font-mono text-[10px] text-ink-3">
+                      <span className="font-mono text-[11px] text-ink-3 whitespace-nowrap">
                         {formatDateTime(entry.created_at)}
-                      </p>
+                      </span>
                     </div>
-                    <div className="font-mono text-[11px] text-ink-2 shrink-0 whitespace-nowrap">
-                      <span className="text-ink-3">{entry.prev_hash_short}…</span>
-                      <span className="mx-1.5 text-brand">→</span>
-                      <span className="font-semibold text-ok">{entry.entry_hash_short}…</span>
+                    <div className="flex flex-wrap items-center gap-2 font-mono text-[11px]">
+                      <span className="rounded-lg bg-card border border-line px-2 py-0.5 text-ink-3">
+                        Prev: {entry.prev_hash_short}…
+                      </span>
+                      <span className="text-brand font-bold">→</span>
+                      <span className="rounded-lg bg-ok-soft border border-ok-line px-2 py-0.5 font-semibold text-ok">
+                        Seal: {entry.entry_hash_short}…
+                      </span>
                     </div>
                   </div>
                 ))}

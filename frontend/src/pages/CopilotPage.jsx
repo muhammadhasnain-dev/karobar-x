@@ -1306,30 +1306,32 @@ export default function CopilotPage() {
                 </Receipt>
 
                 {approvedOrder.confirmation_draft && (
-                  <section className="rounded-3xl border border-line bg-wa-bg paper-grain p-4 space-y-3">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div>
-                        <span className="text-xs font-bold text-ink">
+                  <section className="rounded-3xl border border-line bg-wa-bg paper-grain p-5 space-y-4">
+                    <div className="space-y-2.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-sm font-bold text-ink">
                           Copyable Customer Receipt Draft
                         </span>
-                        <div className="mt-1 flex flex-wrap gap-1.5 font-mono text-[10px] tabular-nums">
-                          <span className="rounded-md bg-card border border-line px-1.5 py-0.5 text-ink">
-                            Total {formatPkr(approvedOrder.total_paisa)}
-                          </span>
-                          <span className="rounded-md bg-ok-soft border border-ok-line px-1.5 py-0.5 text-ok">
-                            Verified {formatPkr(approvedOrder.verified_paid_paisa)}
-                          </span>
-                          <span className="rounded-md bg-warn-soft border border-warn-line px-1.5 py-0.5 text-warn">
-                            Udhaar +{formatPkr(approvedOrder.unpaid_paisa)}
-                          </span>
-                        </div>
                       </div>
-                      <div className="flex items-center gap-2">
+
+                      <div className="flex flex-wrap gap-2 font-mono text-[11px] tabular-nums">
+                        <span className="rounded-lg bg-card border border-line px-2 py-0.5 text-ink whitespace-nowrap">
+                          Total {formatPkr(approvedOrder.total_paisa)}
+                        </span>
+                        <span className="rounded-lg bg-ok-soft border border-ok-line px-2 py-0.5 text-ok whitespace-nowrap">
+                          Verified {formatPkr(approvedOrder.verified_paid_paisa)}
+                        </span>
+                        <span className="rounded-lg bg-warn-soft border border-warn-line px-2 py-0.5 text-warn whitespace-nowrap">
+                          Udhaar +{formatPkr(approvedOrder.unpaid_paisa)}
+                        </span>
+                      </div>
+
+                      <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
                         <div className="inline-flex rounded-lg bg-paper-2 p-0.5 text-xs font-semibold">
                           <button
                             type="button"
                             onClick={() => setDraftTab('roman_ur')}
-                            className={`px-2.5 py-1 rounded-md transition-colors ${
+                            className={`px-3 py-1 rounded-md transition-colors cursor-pointer ${
                               draftTab === 'roman_ur' ? 'bg-card text-ink shadow-2xs' : 'text-ink-2'
                             }`}
                           >
@@ -1338,7 +1340,7 @@ export default function CopilotPage() {
                           <button
                             type="button"
                             onClick={() => setDraftTab('en')}
-                            className={`px-2.5 py-1 rounded-md transition-colors ${
+                            className={`px-3 py-1 rounded-md transition-colors cursor-pointer ${
                               draftTab === 'en' ? 'bg-card text-ink shadow-2xs' : 'text-ink-2'
                             }`}
                           >
@@ -1349,7 +1351,7 @@ export default function CopilotPage() {
                         <button
                           type="button"
                           onClick={handleCopyDraft}
-                          className="inline-flex items-center gap-1.5 rounded-lg bg-walnut hover:bg-walnut-2 text-gold-soft px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer"
+                          className="inline-flex items-center gap-1.5 rounded-xl bg-walnut hover:bg-walnut-2 text-gold-soft px-3.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer"
                         >
                           {copiedDraft ? (
                             <>
@@ -1366,7 +1368,7 @@ export default function CopilotPage() {
                       </div>
                     </div>
 
-                    <div className="wa-bubble-out border border-ok-line/60 p-3.5 text-sm text-ink leading-relaxed shadow-2xs">
+                    <div className="wa-bubble-out border border-ok-line/60 p-4 text-[13px] text-ink leading-6 whitespace-pre-line shadow-2xs">
                       {draftTab === 'roman_ur'
                         ? approvedOrder.confirmation_draft.roman_ur
                         : approvedOrder.confirmation_draft.en}

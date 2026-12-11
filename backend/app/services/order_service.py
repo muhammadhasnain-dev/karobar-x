@@ -44,18 +44,24 @@ def _build_confirmation_draft(order: Order, verified_paid_paisa: int, balance_pa
     unpaid = max(0, order.total_paisa - verified_paid_paisa)
 
     en = (
-        f"Assalam-o-Alaikum {order.customer.name}, your order #{order.id} at {shop} is confirmed: "
-        f"{item_summary}. Total: {format_pkr(order.total_paisa)}. "
-        f"Verified received: {format_pkr(verified_paid_paisa)}. "
-        f"Added to udhaar: {format_pkr(unpaid)}. "
-        f"Updated udhaar balance: {format_pkr(balance_paisa)}. Thank you."
+        f"Assalam-o-Alaikum {order.customer.name},\n"
+        f"{shop} — Order #{order.id} Confirmed\n\n"
+        f"Items: {item_summary}\n"
+        f"Total Bill: {format_pkr(order.total_paisa)}\n"
+        f"Verified Paid: {format_pkr(verified_paid_paisa)}\n"
+        f"Added to Udhaar: {format_pkr(unpaid)}\n"
+        f"Updated Balance: {format_pkr(balance_paisa)}\n\n"
+        f"Thank you for shopping with us."
     )
     roman_ur = (
-        f"Assalam-o-Alaikum {order.customer.name} sahab, {shop} par aap ka order #{order.id} "
-        f"confirm ho gaya hai: {item_summary}. Kul bill: {format_pkr(order.total_paisa)}. "
-        f"Wusool shuda: {format_pkr(verified_paid_paisa)}. "
-        f"Khate mein udhaar: {format_pkr(unpaid)}. "
-        f"Naya kul udhaar balance: {format_pkr(balance_paisa)}. Shukriya."
+        f"Assalam-o-Alaikum {order.customer.name} sahab,\n"
+        f"{shop} — Order #{order.id} Confirm\n\n"
+        f"Saman: {item_summary}\n"
+        f"Kul Bill: {format_pkr(order.total_paisa)}\n"
+        f"Wusool Shuda: {format_pkr(verified_paid_paisa)}\n"
+        f"Khate Mein Udhaar: {format_pkr(unpaid)}\n"
+        f"Naya Kul Udhaar: {format_pkr(balance_paisa)}\n\n"
+        f"Shukriya."
     )
     return ConfirmationDraft(en=en, roman_ur=roman_ur)
 

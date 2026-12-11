@@ -1,55 +1,57 @@
-# Karobar X — Har Dukaan Ka Apna AI Manager
+# Karobar X
 
-Built for **AWSome Build Hackathon 1.0 (GIKI)** — Theme: *Karobar, Redefined*.
+**Har Dukaan Ka Apna AI Manager**
 
-A Pakistani shopkeeper pastes a customer WhatsApp message (Roman Urdu, Urdu script, or English). Amazon Bedrock proposes a structured order (`ParsedMessage`), the shopkeeper inspects **Evidence Highlights**, checks **UdhaarGuard**, verifies any cash/JazzCash/Easypaisa payment, and approves. Python deterministically updates stock, bills, and the append-only udhaar ledger.
+AI powered shop operations and udhaar copilot for Pakistani kirana stores. It turns messy Roman Urdu, Urdu and English WhatsApp messages and voice notes into verified invoices using Amazon Bedrock.
 
----
+Live Demo: https://karobar-x.vercel.app
+Built for AWSome Build Hackathon 1.0 at GIKI | Track 01 Orders and Operations | Track 02 Customers
 
-## Architecture & Team Split
+## The Problem
 
-- **Member 1 (AI / Amazon Bedrock)**: Owns `backend/app/ai_bedrock.py` and `backend/app/ai_schemas.py`.
-  - `backend/app/ai_client.py` automatically imports `parse_message` and `bedrock_health` from `app/ai_bedrock.py` as soon as it is present (and falls back cleanly to `app/ai_stub.py` until then).
-  - See [docs/AWS_SETUP.md](docs/AWS_SETUP.md) for `ap-southeast-2` Bedrock setup, least-privilege IAM policy, and running `backend/scripts/bedrock_smoke_test.py`.
-- **Member 2 (Backend, Frontend & AWS Docs)**: FastAPI + SQLAlchemy 2.0 + SQLite + React + Vite + Tailwind CSS.
+Most kirana shops run on WhatsApp chats, voice notes and paper khata. Orders are messy, payment promises are not real payments, credit exposure goes unnoticed and paper ledgers can be changed without a trace.
 
----
+## The Idea
 
-## Quick Start
+**AI parses, code decides.**
 
-### 1. Run the Backend (FastAPI)
+Amazon Nova Lite only reads the language and returns structured JSON. Everything financial is handled by a deterministic FastAPI engine with integer math in paisa and milli units, so there is no floating point drift.
 
-```powershell
-cd backend
-.\.venv\Scripts\python.exe -m uvicorn app.main:app --reload --port 8000
-```
+## Main Features
 
-- Swagger API docs: `http://127.0.0.1:8000/docs`
-- Health & Bedrock status: `http://127.0.0.1:8000/health`
-- Run tests:
+- **OrderPilot** turns Roman Urdu, Urdu script and English text into itemized invoices with fuzzy catalog matching
+- **Voice Orders** support live dictation and uploaded WhatsApp voice notes
+- **Source Highlights** link every invoice line back to the exact words in the customer message
+- **Promised vs Verified Payments** so a chat claim never touches the balance until the shopkeeper logs it
+- **UdhaarGuard** shows a live credit risk gauge before every approval
+- - **Sealed Khata** is a blockchain inspired audit log where every entry is linked to the one before it with SHA-256, so any edit breaks the chain at the exact row
+- **Owner Dashboard** tracks daily sales, pending approvals, receivables and low stock
+- **Udhaar Ledger** is a ruled double entry register with bilingual reminder drafts
+- **Inventory and Orders** cover stock tracking, restocking and printable invoices
 
-```powershell
-cd backend
-.\.venv\Scripts\pytest.exe -v
-```
+## Safety First
 
-### 2. Run the Frontend (React + Vite + Tailwind)
+- Nothing changes until the shopkeeper clicks Approve
+- Approvals run in atomic SQLite transactions with idempotency protection
+- Prompt injection attempts are treated as promises only
+- WhatsApp drafts are copy only and never auto sent
 
-```powershell
-cd frontend
-npm run dev
-```
+## Tech Stack
 
-- Open `http://127.0.0.1:5173`
+| Layer | Tools |
+|---|---|
+| Frontend | React 19, Vite, Tailwind CSS v4 |
+| Backend | FastAPI, Python 3.12, SQLAlchemy, SQLite |
+| AI | Amazon Bedrock, Nova Lite, offline fallback |
+| Matching | rapidfuzz |
+| Deployment | Vercel |
 
----
+## Quality
 
-## 3-Tap Live Demo Script
+21 of 21 automated tests pass, covering prompt injection, concurrency, integer math, UdhaarGuard and tamper detection.
 
-1. Open **AI Order Copilot** (`/`), click the first sample chip:
-   `"Bhai 2 kilo cheeni aur 1 kilo chawal bhej dein. 500 abhi deta hoon, baqi udhaar."`
-2. Click **Analyze Message** — show the **Proof-of-AI strip**, hover **Evidence Highlights**, review editable lines (Rs 660 total), and check **UdhaarGuard**.
-3. Click **Use as verified** (Rs 500 cash) -> click **Approve Order & Update Ledger** -> copy the Roman Urdu / English confirmation draft.
-4. Check **Udhaar Ledger** (Rs 160 balance -> record Rs 160 repayment -> Rs 0) and **Dashboard** / **Inventory** / **Order History** (printable invoice).
+## Roadmap
 
-> All business data in this repository is 100% synthetic (**Demo General Store**).
+- WhatsApp Business Cloud webhook
+- Multi branch sync
+- PostgreSQL migration on Amazon RDS

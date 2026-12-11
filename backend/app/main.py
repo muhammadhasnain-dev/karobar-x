@@ -5,7 +5,7 @@ from __future__ import annotations
 from contextlib import asynccontextmanager
 from datetime import timedelta, timezone
 
-from fastapi import Depends, FastAPI, Query, Request
+from fastapi import Depends, FastAPI, File, Form, Query, Request, UploadFile
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
@@ -487,3 +487,56 @@ def verify_audit_chain_endpoint(
     db: Session = Depends(get_db),
 ) -> AuditChainVerifyResponse:
     return AuditChainVerifyResponse(**verify_audit_chain(db))
+
+
+# ---------------------------------------------------------------------------
+# Voice Note Transcription (WhatsApp audio upload -> Urdu / English text)
+# ---------------------------------------------------------------------------
+@app.post("/transcribe-voice", tags=["AI Order Copilot"])
+async def transcribe_voice_endpoint(
+    file: UploadFile = File(...),
+    language: str = Form("ur-PK"),
+) -> dict[str, str]:
+    import io
+
+    try:
+        import speech_recognition as sr
+    except ImportError as exc:
+        raise APIError(
+            501,
+            "VOICE_TRANSCRIBER_NOT_INSTALLED",
+            "Server audio transcription requires SpeechRecognition (pip install SpeechRecognition). You can use Speak Order directly in Chrome right now.",
+        ) from exc
+
+    raw_bytes = await file.read()
+    if not raw_bytes:
+        raise APIError(400, "EMPTY_AUDIO", "The uploaded audio file is empty.")
+
+    lang_code = language if language in {"ur-PK", "en-PK", "en-US"} else "ur-PK"
+    recognizer = sr.Recognizer()
+    try:
+        with sr.AudioFile(io.BytesIO(raw_bytes)) as source:
+            audio_data = recognizer.record(source)
+        transcript = recognizer.recognize_google(audio_data, language=lang_code)
+    except sr.UnknownValueError as exc:
+        raise APIError(
+            422,
+            "AUDIO_UNINTELLIGIBLE",
+            "Could not understand the voice note. Try switching the Urdu/English toggle or using Speak Order.",
+        ) from exc
+    except sr.RequestError as exc:
+        raise APIError(
+            503,
+            "TRANSCRIPTION_UNAVAILABLE",
+            "Voice transcription service is currently unreachable. Please check internet connection or use Speak Order.",
+            details=str(exc),
+        ) from exc
+    except Exception as exc:
+        raise APIError(
+            400,
+            "INVALID_AUDIO_FORMAT",
+            "Could not read the uploaded audio file. Please upload a valid WhatsApp voice note (.ogg, .mp3, .m4a, or .wav).",
+            details=str(exc),
+        ) from exc
+
+    return {"text": transcript.strip(), "language": lang_code}

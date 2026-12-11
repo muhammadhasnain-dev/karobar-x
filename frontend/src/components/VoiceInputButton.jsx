@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import { Mic, Square } from 'lucide-react';
+import { Mic, Square, Upload, X, Volume2 } from 'lucide-react';
+import { api } from '../api/client';
+import { convertAudioFileToWav } from '../utils/audioWav';
 
 const VOICE_LANGS = [
   { code: 'ur-PK', label: 'Urdu' },
@@ -7,15 +9,20 @@ const VOICE_LANGS = [
 ];
 
 /**
- * Browser-native Voice Note input (Web Speech API) for OrderPilot.
- * Transcribes spoken Urdu (ur-PK) or English (en-PK) directly into the
- * customer message box so the shopkeeper can review before analyzing.
+ * Dual voice input for OrderPilot:
+ * 1. "Speak Order" — live microphone dictation for walk-in / phone-call orders.
+ * 2. "Upload Voice Note" — upload a WhatsApp audio note (.ogg/.opus/.mp3/.m4a/.wav),
+ *    play it inline, and transcribe it directly into the customer message box.
  */
 export default function VoiceInputButton({ onTranscript, onError, disabled = false }) {
   const [listening, setListening] = useState(false);
+  const [transcribing, setTranscribing] = useState(false);
   const [voiceLang, setVoiceLang] = useState('ur-PK');
   const [interimText, setInterimText] = useState('');
+  const [uploadedAudio, setUploadedAudio] = useState(null); // { name, url }
+
   const recognitionRef = useRef(null);
+  const fileInputRef = useRef(null);
 
   const SpeechRecognitionAPI =
     typeof window !== 'undefined'
@@ -31,8 +38,11 @@ export default function VoiceInputButton({ onTranscript, onError, disabled = fal
           // Ignore stop errors on unmount
         }
       }
+      if (uploadedAudio?.url) {
+        URL.revokeObjectURL(uploadedAudio.url);
+      }
     };
-  }, []);
+  }, [uploadedAudio]);
 
   function stopListening() {
     if (recognitionRef.current) {
@@ -49,7 +59,7 @@ export default function VoiceInputButton({ onTranscript, onError, disabled = fal
   function startListening() {
     if (!SpeechRecognitionAPI) {
       onError?.(
-        'Voice input requires Chrome or Edge. You can still type or paste the message below.'
+        'Live dictation requires Chrome or Edge. You can still upload a WhatsApp voice note or type the message.'
       );
       return;
     }
@@ -85,10 +95,10 @@ export default function VoiceInputButton({ onTranscript, onError, disabled = fal
     recognition.onerror = (event) => {
       if (event.error === 'not-allowed') {
         onError?.(
-          'Microphone access was blocked. Allow microphone permission in Chrome to use voice notes.'
+          'Microphone access was blocked. Allow microphone permission in Chrome to speak an order.'
         );
       } else if (event.error !== 'no-speech' && event.error !== 'aborted') {
-        onError?.('Could not capture voice note. Please try speaking again or type the message.');
+        onError?.('Could not capture voice. Please try speaking again or type the message.');
       }
       setListening(false);
       setInterimText('');
@@ -108,58 +118,132 @@ export default function VoiceInputButton({ onTranscript, onError, disabled = fal
     }
   }
 
+  async function handleFileChange(e) {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+
+    onError?.('');
+    setTranscribing(true);
+
+    if (uploadedAudio?.url) {
+      URL.revokeObjectURL(uploadedAudio.url);
+    }
+    const objectUrl = URL.createObjectURL(file);
+    setUploadedAudio({ name: file.name, url: objectUrl });
+
+    try {
+      const wavBlob = await convertAudioFileToWav(file);
+      const data = await api.transcribeVoice(wavBlob, voiceLang);
+      if (data?.text) {
+        onTranscript?.(data.text);
+      }
+    } catch (err) {
+      onError?.(err.message || 'Could not transcribe the uploaded voice note.');
+    } finally {
+      setTranscribing(false);
+    }
+  }
+
+  function clearUploadedAudio() {
+    if (uploadedAudio?.url) {
+      URL.revokeObjectURL(uploadedAudio.url);
+    }
+    setUploadedAudio(null);
+  }
+
   return (
-    <div className="inline-flex flex-wrap items-center gap-2">
-      {/* Language Toggle */}
-      <div
-        className="inline-flex rounded-xl border border-line bg-paper p-0.5 text-[11px] font-semibold"
-        role="group"
-        aria-label="Voice note language"
-      >
-        {VOICE_LANGS.map((item) => (
-          <button
-            key={item.code}
-            type="button"
-            disabled={listening || disabled}
-            onClick={() => setVoiceLang(item.code)}
-            className={`px-2 py-1 rounded-lg transition-colors cursor-pointer disabled:opacity-60 ${
-              voiceLang === item.code ? 'bg-card text-ink shadow-2xs' : 'text-ink-3'
-            }`}
-          >
-            {item.label}
-          </button>
-        ))}
+    <div className="space-y-2">
+      <div className="inline-flex flex-wrap items-center gap-2">
+        {/* Language Toggle */}
+        <div
+          className="inline-flex rounded-xl border border-line bg-paper p-0.5 text-[11px] font-semibold"
+          role="group"
+          aria-label="Voice language"
+        >
+          {VOICE_LANGS.map((item) => (
+            <button
+              key={item.code}
+              type="button"
+              disabled={listening || transcribing || disabled}
+              onClick={() => setVoiceLang(item.code)}
+              className={`px-2 py-1 rounded-lg transition-colors cursor-pointer disabled:opacity-60 ${
+                voiceLang === item.code ? 'bg-card text-ink shadow-2xs' : 'text-ink-3'
+              }`}
+            >
+              {item.label}
+            </button>
+          ))}
+        </div>
+
+        {/* 1. Owner Live Dictation */}
+        <button
+          type="button"
+          disabled={transcribing || disabled}
+          onClick={listening ? stopListening : startListening}
+          className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold transition-all cursor-pointer disabled:opacity-50 ${
+            listening
+              ? 'border-danger-line bg-danger-soft text-danger'
+              : 'border-line bg-paper hover:bg-paper-2 text-ink'
+          }`}
+        >
+          {listening ? (
+            <>
+              <span className="w-2 h-2 rounded-full bg-danger animate-ping" />
+              <Square className="w-3.5 h-3.5 fill-current" />
+              <span>Stop</span>
+            </>
+          ) : (
+            <>
+              <Mic className="w-3.5 h-3.5 text-brand" strokeWidth={2} />
+              <span>Speak Order</span>
+            </>
+          )}
+        </button>
+
+        {/* 2. Upload WhatsApp Voice Note */}
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept=".ogg,.opus,.mp3,.m4a,.wav,.webm,audio/*"
+          onChange={handleFileChange}
+          className="hidden"
+        />
+        <button
+          type="button"
+          disabled={listening || transcribing || disabled}
+          onClick={() => fileInputRef.current?.click()}
+          className="inline-flex items-center gap-1.5 rounded-xl border border-line bg-paper hover:bg-paper-2 px-3 py-2 text-xs font-semibold text-ink transition-all cursor-pointer disabled:opacity-50"
+        >
+          <Upload className="w-3.5 h-3.5 text-ok" strokeWidth={2} />
+          <span>{transcribing ? 'Transcribing...' : 'Upload Voice Note'}</span>
+        </button>
       </div>
 
-      {/* Record / Stop Button */}
-      <button
-        type="button"
-        disabled={disabled}
-        onClick={listening ? stopListening : startListening}
-        className={`inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-semibold transition-all cursor-pointer disabled:opacity-50 ${
-          listening
-            ? 'border-danger-line bg-danger-soft text-danger'
-            : 'border-line bg-paper hover:bg-paper-2 text-ink'
-        }`}
-      >
-        {listening ? (
-          <>
-            <span className="w-2 h-2 rounded-full bg-danger animate-ping" />
-            <Square className="w-3.5 h-3.5 fill-current" />
-            <span>Stop</span>
-          </>
-        ) : (
-          <>
-            <Mic className="w-3.5 h-3.5 text-brand" strokeWidth={2} />
-            <span>Voice Note</span>
-          </>
-        )}
-      </button>
-
+      {/* Live Interim Dictation Preview */}
       {listening && interimText && (
-        <span dir="auto" className="font-urdu text-xs text-ink-2 max-w-[220px] truncate">
+        <p dir="auto" className="font-urdu text-xs text-ink-2">
           {interimText}
-        </span>
+        </p>
+      )}
+
+      {/* Uploaded WhatsApp Voice Note Inline Player */}
+      {uploadedAudio && (
+        <div className="flex flex-wrap items-center gap-2.5 rounded-xl border border-line bg-paper px-3 py-2 text-xs animate-fade-up">
+          <Volume2 className="w-4 h-4 text-brand shrink-0" />
+          <span className="font-medium text-ink truncate max-w-[160px]">
+            {uploadedAudio.name}
+          </span>
+          <audio controls src={uploadedAudio.url} className="h-7 max-w-[200px]" />
+          <button
+            type="button"
+            onClick={clearUploadedAudio}
+            className="ml-auto p-1 rounded-md text-ink-3 hover:text-danger hover:bg-danger-soft transition-colors"
+            aria-label="Remove voice note"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
+        </div>
       )}
     </div>
   );

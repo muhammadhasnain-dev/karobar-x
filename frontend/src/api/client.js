@@ -88,4 +88,38 @@ export const api = {
     request('/reminders/preview', { method: 'POST', body: { customer_id: customerId } }),
 
   verifyAuditChain: () => request('/audit/verify'),
+
+  transcribeVoice: async (wavBlob, language = 'ur-PK') => {
+    const formData = new FormData();
+    formData.append('file', wavBlob, 'voice_note.wav');
+    formData.append('language', language);
+
+    let response;
+    try {
+      response = await fetch(`${BASE_URL}/transcribe-voice`, {
+        method: 'POST',
+        body: formData,
+      });
+    } catch {
+      throw new ApiClientError(
+        'Unable to reach the Karobar X backend server for voice transcription.',
+        { code: 'NETWORK_ERROR', status: 0 }
+      );
+    }
+
+    const contentType = response.headers.get('content-type') || '';
+    const data = contentType.includes('application/json') ? await response.json() : null;
+    if (!response.ok) {
+      const errObj = data?.error;
+      throw new ApiClientError(
+        errObj?.message || `Voice transcription failed (${response.status})`,
+        {
+          code: errObj?.code || 'TRANSCRIBE_FAILED',
+          status: response.status,
+          details: errObj?.details ?? null,
+        }
+      );
+    }
+    return data;
+  },
 };

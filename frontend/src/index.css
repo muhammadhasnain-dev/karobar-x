@@ -225,6 +225,15 @@
   }
 }
 
+@keyframes loadBar {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(0%);
+  }
+}
+
 .animate-fade-up {
   animation: fadeSlideUp 220ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
@@ -255,13 +264,18 @@
   animation: shimmer 1.5s infinite linear;
 }
 
+.animate-load-bar {
+  animation: loadBar 950ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-fade-up,
   .animate-scan,
   .animate-highlight-in,
   .animate-stamp-in,
   .animate-pulse-ring,
-  .animate-shimmer {
+  .animate-shimmer,
+  .animate-load-bar {
     animation: none !important;
   }
   .gauge-draw {

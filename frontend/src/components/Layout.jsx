@@ -162,8 +162,8 @@ export default function Layout() {
                   {isBedrock ? 'Amazon Bedrock' : 'Local fallback'}
                 </span>
               </div>
-              <p className="mt-1 font-mono text-[11px] text-gold-soft/60 truncate">
-                {health?.ai?.model_id || 'Deterministic parser active'}
+              <p className="mt-1 text-[11px] text-gold-soft/60 truncate">
+                {isBedrock ? 'Connected · Live AI' : 'Offline fallback active'}
               </p>
             </div>
           </div>

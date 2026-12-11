@@ -15,8 +15,8 @@ export default function LoadingScreen({ onDone }) {
       return;
     }
 
-    const fadeTimer = setTimeout(() => setFading(true), 950);
-    const doneTimer = setTimeout(() => onDone(), 1250);
+    const fadeTimer = setTimeout(() => setFading(true), 2200);
+    const doneTimer = setTimeout(() => onDone(), 2550);
 
     return () => {
       clearTimeout(fadeTimer);

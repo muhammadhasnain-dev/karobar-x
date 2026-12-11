@@ -21,6 +21,7 @@ import PageHeader from '../components/PageHeader';
 import TrustRail from '../components/TrustRail';
 import MessageBubble, { EVIDENCE_PALETTE } from '../components/MessageBubble';
 import OrderPilotBrief from '../components/OrderPilotBrief';
+import VoiceInputButton from '../components/VoiceInputButton';
 import Receipt from '../components/Receipt';
 import CountUp from '../components/CountUp';
 import UdhaarGuardBanner from '../components/UdhaarGuardBanner';
@@ -765,9 +766,13 @@ export default function CopilotPage() {
 
             {/* Process Action Row */}
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <span className="text-xs text-ink-3">
-                Stateless preview: nothing is saved until you click Approve.
-              </span>
+              <VoiceInputButton
+                disabled={processing}
+                onError={(msg) => setError(msg)}
+                onTranscript={(spoken) =>
+                  setMessageText((prev) => (prev.trim() ? `${prev.trim()} ${spoken}` : spoken))
+                }
+              />
               <div className="flex items-center gap-3">
                 <span className="hidden sm:inline text-[11px] font-mono text-ink-3">
                   Ctrl + Enter

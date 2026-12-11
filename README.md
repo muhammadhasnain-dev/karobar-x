@@ -24,7 +24,7 @@ Amazon Nova Lite only reads the language and returns structured JSON. Everything
 - **Source Highlights** link every invoice line back to the exact words in the customer message
 - **Promised vs Verified Payments** so a chat claim never touches the balance until the shopkeeper logs it
 - **UdhaarGuard** shows a live credit risk gauge before every approval
-- - **Sealed Khata** is a blockchain inspired audit log where every entry is linked to the one before it with SHA-256, so any edit breaks the chain at the exact row
+- **Sealed Khata** is a blockchain inspired audit log where every entry is linked to the one before it with SHA-256, so any edit breaks the chain at the exact row
 - **Owner Dashboard** tracks daily sales, pending approvals, receivables and low stock
 - **Udhaar Ledger** is a ruled double entry register with bilingual reminder drafts
 - **Inventory and Orders** cover stock tracking, restocking and printable invoices

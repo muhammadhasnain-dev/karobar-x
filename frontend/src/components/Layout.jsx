@@ -79,8 +79,8 @@ export default function Layout() {
         <aside className="no-print hidden md:flex md:w-72 shrink-0 flex-col bg-walnut bg-[radial-gradient(circle_at_top_left,rgba(217,164,65,0.08),transparent_55%)] border-r border-gold/20 sticky top-0 h-screen">
           <TruckArtBand />
 
-          <div className="p-5 border-b border-gold/15">
-            <div className="flex items-center gap-3">
+          <div className="px-4 py-5 border-b border-gold/15">
+            <div className="flex items-center gap-3 px-1">
               <BrandMark size="md" />
               <div className="min-w-0">
                 <h1 className="font-display text-[22px] font-semibold tracking-tight leading-none text-gold-soft">
@@ -92,15 +92,15 @@ export default function Layout() {
               </div>
             </div>
 
-            <div className="mt-4 flex items-center gap-2 rounded-xl bg-walnut-2 border border-gold/15 px-3 py-2 text-xs text-gold-soft">
-              <Store className="w-3.5 h-3.5 text-gold shrink-0" />
+            <div className="mt-4 flex items-center gap-3 rounded-xl bg-walnut-2 border border-gold/15 px-3.5 py-2.5 text-xs text-gold-soft">
+              <Store className="w-4 h-4 text-gold shrink-0" />
               <span className="font-medium truncate">
                 {health?.shop_name || 'Madina General Store'}
               </span>
             </div>
           </div>
 
-          <nav className="flex-1 p-3 space-y-1.5 overflow-y-auto" aria-label="Primary navigation">
+          <nav className="flex-1 px-4 py-3 space-y-1.5 overflow-y-auto" aria-label="Primary navigation">
             {NAV_ITEMS.map((item) => {
               const Icon = item.icon;
               return (
@@ -123,13 +123,13 @@ export default function Layout() {
                           isActive ? 'text-brand' : 'text-gold/80'
                         }`}
                       />
-                      <div className="min-w-0 flex-1">
-                        <span className="block text-sm font-semibold leading-tight">
+                      <div className="min-w-0 flex-1 flex items-center justify-between gap-2">
+                        <span className="text-sm font-semibold leading-none truncate">
                           {item.label}
                         </span>
                         <span
                           dir="rtl"
-                          className={`block font-nastaliq text-[11px] ${
+                          className={`font-nastaliq text-[11px] shrink-0 ${
                             isActive ? 'text-ink-3' : 'text-gold-soft/55'
                           }`}
                         >
@@ -145,7 +145,7 @@ export default function Layout() {
 
           {/* Sidebar AI Status Footer */}
           <div className="p-4 border-t border-gold/15">
-            <div className="rounded-xl bg-walnut-2 border border-gold/15 p-3 text-xs">
+            <div className="rounded-xl bg-walnut-2 border border-gold/15 px-3.5 py-3 text-xs">
               <div className="flex items-center gap-2">
                 <span className="relative flex h-2.5 w-2.5">
                   {isBedrock && (

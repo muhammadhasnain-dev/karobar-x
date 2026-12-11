@@ -37,7 +37,7 @@ import {
 const SAMPLE_CHIPS = [
   {
     lang: 'Roman Urdu',
-    label: 'Roman Urdu (Demo)',
+    label: 'Roman Urdu Order',
     text: 'Bhai 2 kilo cheeni aur 1 kilo chawal bhej dein. 500 abhi deta hoon, baqi udhaar.',
   },
   {

@@ -15,7 +15,7 @@ load_dotenv(BACKEND_DIR / ".env")
 @dataclass(frozen=True)
 class Settings:
     app_name: str = "Karobar X API"
-    shop_name: str = "Demo General Store"
+    shop_name: str = "Madina General Store"
     database_url: str = os.getenv(
         "DATABASE_URL",
         f"sqlite:///{(BACKEND_DIR / 'karobar.db').as_posix()}",

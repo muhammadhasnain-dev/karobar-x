@@ -96,7 +96,7 @@ export default function Layout() {
             <div className="mt-4 flex items-center gap-2 rounded-xl bg-walnut-2 border border-gold/15 px-3 py-2 text-xs text-gold-soft">
               <Store className="w-3.5 h-3.5 text-gold shrink-0" />
               <span className="font-medium truncate">
-                {health?.shop_name || 'Demo General Store'}
+                {health?.shop_name || 'Madina General Store'}
               </span>
             </div>
           </div>
@@ -184,7 +184,7 @@ export default function Layout() {
                     Karobar X
                   </p>
                   <p className="text-[11px] text-gold-soft/65 mt-0.5">
-                    {health?.shop_name || 'Demo General Store'}
+                    {health?.shop_name || 'Madina General Store'}
                   </p>
                 </div>
               </div>

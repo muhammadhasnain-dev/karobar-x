@@ -67,7 +67,7 @@ export default function LoadingScreen({ onDone }) {
         </div>
 
         <p className="mt-3 font-mono text-[11px] tracking-wider uppercase text-gold-soft/55">
-          Opening Demo General Store...
+          Opening Madina General Store...
         </p>
       </div>
 

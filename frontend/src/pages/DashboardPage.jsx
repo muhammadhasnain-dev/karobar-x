@@ -56,7 +56,7 @@ export default function DashboardPage() {
       <PageHeader
         title="Shop Dashboard"
         urdu="آج کا حساب"
-        description={`Daily summary for ${health?.shop_name || 'Demo General Store'} in Asia/Karachi time.`}
+        description={`Daily summary for ${health?.shop_name || 'Madina General Store'} in Asia/Karachi time.`}
       />
 
       <ErrorBanner message={error} onDismiss={() => setError('')} />
@@ -70,7 +70,7 @@ export default function DashboardPage() {
               <div className="space-y-3">
                 <div className="flex flex-wrap items-center gap-2.5 text-xs text-gold-soft/75">
                   <span className="font-semibold text-gold">
-                    Assalam-o-Alaikum, {health?.shop_name || 'Demo General Store'}
+                    Assalam-o-Alaikum, {health?.shop_name || 'Madina General Store'}
                   </span>
                   <span>·</span>
                   <span className="font-mono">{dashboard.today_date_karachi}</span>

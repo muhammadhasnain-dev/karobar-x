@@ -36,7 +36,7 @@ export default function Receipt({
         {/* Receipt Header */}
         <div className="text-center space-y-1 pb-3">
           <p className="text-[11px] font-bold tracking-widest text-ink-2 uppercase">
-            DEMO GENERAL STORE
+            MADINA GENERAL STORE
           </p>
           <div className="flex items-center justify-center gap-2">
             <h3 className="text-sm font-bold tracking-wider text-ink uppercase">

@@ -63,12 +63,14 @@ export default function LedgerPage() {
     }
   }
 
-  async function loadLedger(cid) {
+  async function loadLedger(cid, { preserveBanner = false } = {}) {
     if (!cid) return;
     setLoadingLedger(true);
     setError('');
     setReminder(null);
-    setPaymentSuccess('');
+    if (!preserveBanner) {
+      setPaymentSuccess('');
+    }
     paymentKeyRef.current = null;
     try {
       const data = await api.getCustomerLedger(cid);
@@ -116,7 +118,10 @@ export default function LedgerPage() {
       setAmountRupees('');
       setReference('');
       setPaymentSuccess(`Verified repayment of ${formatPkr(paisa)} recorded.`);
-      await Promise.all([loadCustomers(true), loadLedger(selectedId)]);
+      await Promise.all([
+        loadCustomers(true),
+        loadLedger(selectedId, { preserveBanner: true }),
+      ]);
     } catch (err) {
       setError(err.message);
     } finally {

@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import ErrorBoundary from './components/ErrorBoundary';
 import Layout from './components/Layout';
 import LoadingScreen from './components/LoadingScreen';
 import CopilotPage from './pages/CopilotPage';
@@ -13,7 +14,7 @@ export default function App() {
   const handleSplashDone = useCallback(() => setShowSplash(false), []);
 
   return (
-    <>
+    <ErrorBoundary>
       {showSplash && <LoadingScreen onDone={handleSplashDone} />}
       <BrowserRouter>
         <Routes>
@@ -27,6 +28,6 @@ export default function App() {
           </Route>
         </Routes>
       </BrowserRouter>
-    </>
+    </ErrorBoundary>
   );
 }

@@ -20,7 +20,9 @@ export default function OrdersPage() {
     try {
       const data = await api.getOrders({ status: status || undefined });
       setOrders(data);
-      if (data.length > 0 && !selectedOrder) {
+      if (data.length === 0) {
+        setSelectedOrder(null);
+      } else if (!selectedOrder || !data.some((o) => o.id === selectedOrder.id)) {
         await openInvoice(data[0].id);
       }
     } catch (err) {
@@ -175,7 +177,7 @@ export default function OrdersPage() {
                 </div>
 
                 <Receipt
-                  title="INVOICE"
+                  title="Invoice"
                   subtitle={`Order #${selectedOrder.id} · ${formatDateTime(
                     selectedOrder.approved_at || selectedOrder.created_at
                   )}`}

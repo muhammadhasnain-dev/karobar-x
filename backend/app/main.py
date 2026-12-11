@@ -99,10 +99,11 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
+_allow_all_origins = "*" in settings.cors_origins
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=settings.cors_origins,
-    allow_credentials=True,
+    allow_origins=["*"] if _allow_all_origins else settings.cors_origins,
+    allow_credentials=not _allow_all_origins,
     allow_methods=["*"],
     allow_headers=["*"],
 )
@@ -511,6 +512,12 @@ async def transcribe_voice_endpoint(
     raw_bytes = await file.read()
     if not raw_bytes:
         raise APIError(400, "EMPTY_AUDIO", "The uploaded audio file is empty.")
+    if len(raw_bytes) > 10 * 1024 * 1024:
+        raise APIError(
+            413,
+            "AUDIO_TOO_LARGE",
+            "Voice note is larger than 10 MB. Please upload a shorter audio clip.",
+        )
 
     lang_code = language if language in {"ur-PK", "en-PK", "en-US"} else "ur-PK"
     recognizer = sr.Recognizer()

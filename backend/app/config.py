@@ -22,13 +22,13 @@ class Settings:
     )
     cors_origins_raw: str = os.getenv(
         "CORS_ORIGINS",
-        "http://localhost:5173,http://127.0.0.1:5173",
+        "http://localhost:5173,http://127.0.0.1:5173,http://localhost:4173,http://127.0.0.1:4173",
     )
     ai_mode: str = os.getenv("AI_MODE", "auto")
     aws_region: str = os.getenv("AWS_REGION", "ap-southeast-2")
     bedrock_model_id: str = os.getenv(
         "BEDROCK_MODEL_ID",
-        "anthropic.claude-3-5-haiku-20241022-v1:0",
+        "apac.amazon.nova-lite-v1:0",
     )
     timezone: str = "Asia/Karachi"
 

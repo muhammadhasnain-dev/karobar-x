@@ -23,6 +23,7 @@ export default function VoiceInputButton({ onTranscript, onError, disabled = fal
 
   const recognitionRef = useRef(null);
   const fileInputRef = useRef(null);
+  const audioUrlRef = useRef(null);
 
   const SpeechRecognitionAPI =
     typeof window !== 'undefined'
@@ -38,11 +39,12 @@ export default function VoiceInputButton({ onTranscript, onError, disabled = fal
           // Ignore stop errors on unmount
         }
       }
-      if (uploadedAudio?.url) {
-        URL.revokeObjectURL(uploadedAudio.url);
+      if (audioUrlRef.current) {
+        URL.revokeObjectURL(audioUrlRef.current);
+        audioUrlRef.current = null;
       }
     };
-  }, [uploadedAudio]);
+  }, []);
 
   function stopListening() {
     if (recognitionRef.current) {
@@ -126,10 +128,11 @@ export default function VoiceInputButton({ onTranscript, onError, disabled = fal
     onError?.('');
     setTranscribing(true);
 
-    if (uploadedAudio?.url) {
-      URL.revokeObjectURL(uploadedAudio.url);
+    if (audioUrlRef.current) {
+      URL.revokeObjectURL(audioUrlRef.current);
     }
     const objectUrl = URL.createObjectURL(file);
+    audioUrlRef.current = objectUrl;
     setUploadedAudio({ name: file.name, url: objectUrl });
 
     try {
@@ -146,8 +149,9 @@ export default function VoiceInputButton({ onTranscript, onError, disabled = fal
   }
 
   function clearUploadedAudio() {
-    if (uploadedAudio?.url) {
-      URL.revokeObjectURL(uploadedAudio.url);
+    if (audioUrlRef.current) {
+      URL.revokeObjectURL(audioUrlRef.current);
+      audioUrlRef.current = null;
     }
     setUploadedAudio(null);
   }

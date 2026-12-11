@@ -165,7 +165,7 @@ export default function InventoryPage() {
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search by product name, variant, or Roman Urdu alias (e.g. cheeni, atta)..."
+            placeholder="Search by product name, variant, or Roman Urdu alias"
             className="w-full rounded-xl border border-line bg-card pl-10 pr-4 py-2.5 text-sm text-ink placeholder:text-ink-3 focus:outline-none focus:border-brand"
           />
         </div>

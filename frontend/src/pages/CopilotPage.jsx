@@ -646,7 +646,7 @@ export default function CopilotPage() {
                       type="text"
                       value={customerSearch}
                       onChange={(e) => setCustomerSearch(e.target.value)}
-                      placeholder="Filter customer..."
+                      placeholder="Filter customer"
                       className="w-full h-full rounded-xl border border-line bg-paper pl-8 pr-3 py-2 text-xs text-ink placeholder:text-ink-3 focus:outline-none focus:border-brand"
                     />
                   </div>
@@ -1014,13 +1014,13 @@ export default function CopilotPage() {
             !approvedOrder ? (
               <>
                 <Receipt
-                  title="PROPOSED BILL"
+                  title="Proposed Bill"
                   customerName={selectedCustomer?.name}
                   footer={
                     <div className="space-y-2">
                       <div className="flex items-center justify-between gap-2">
                         <span className="text-xs font-bold tracking-wider uppercase text-ink-2">
-                          TOTAL
+                          Total
                         </span>
                         <span className="font-mono text-xl font-bold tabular-nums text-ink">
                           {linesModified ? (
@@ -1267,7 +1267,7 @@ export default function CopilotPage() {
               /* Approved State: Stamped Receipt + Outgoing WhatsApp Confirmation Draft */
               <div className="space-y-5 animate-fade-up">
                 <Receipt
-                  title={`ORDER #${approvedOrder.id}`}
+                  title={`Order #${approvedOrder.id}`}
                   customerName={approvedOrder.customer_name}
                   stamp
                   footer={

@@ -106,42 +106,42 @@ export default function DashboardPage() {
           <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <Link to="/orders" className="block focus:outline-none">
               <StatCard
-                label="Pending approvals"
+                label="Pending Approvals"
                 urdu="منظوری باقی"
                 icon={Clock}
                 tone="warn"
                 value={dashboard.pending_approvals}
-                hint="View in Order History →"
+                hint="View in Order History"
               />
             </Link>
             <Link to="/ledger" className="block focus:outline-none">
               <StatCard
-                label="Total udhaar outstanding"
+                label="Total Udhaar"
                 urdu="کل ادھار"
                 icon={Wallet}
                 tone="brand"
                 value={<CountUp value={dashboard.total_udhaar_paisa} />}
-                hint="Open Udhaar Ledger →"
+                hint="Open Udhaar Ledger"
               />
             </Link>
             <Link to="/inventory?low_stock=true" className="block focus:outline-none">
               <StatCard
-                label="Low stock"
+                label="Low Stock"
                 urdu="کم اسٹاک"
                 icon={AlertTriangle}
                 tone="warn"
                 value={dashboard.low_stock_count}
-                hint="Filter low stock items →"
+                hint="Filter low stock items"
               />
             </Link>
             <Link to="/inventory?low_stock=true" className="block focus:outline-none">
               <StatCard
-                label="Out of stock"
+                label="Out of Stock"
                 urdu="اسٹاک ختم"
                 icon={PackageX}
                 tone="danger"
                 value={dashboard.out_of_stock_count}
-                hint="Restock in Inventory →"
+                hint="Restock in Inventory"
               />
             </Link>
           </section>

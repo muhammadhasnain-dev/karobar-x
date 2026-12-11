@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import tempfile
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -11,6 +12,12 @@ from dotenv import load_dotenv
 BACKEND_DIR = Path(__file__).resolve().parent.parent
 load_dotenv(BACKEND_DIR / ".env")
 
+_DEFAULT_SQLITE_PATH = (
+    (Path(tempfile.gettempdir()) / "karobar.db").as_posix()
+    if os.getenv("VERCEL")
+    else (BACKEND_DIR / "karobar.db").as_posix()
+)
+
 
 @dataclass(frozen=True)
 class Settings:
@@ -18,7 +25,7 @@ class Settings:
     shop_name: str = "Madina General Store"
     database_url: str = os.getenv(
         "DATABASE_URL",
-        f"sqlite:///{(BACKEND_DIR / 'karobar.db').as_posix()}",
+        f"sqlite:///{_DEFAULT_SQLITE_PATH}",
     )
     cors_origins_raw: str = os.getenv(
         "CORS_ORIGINS",

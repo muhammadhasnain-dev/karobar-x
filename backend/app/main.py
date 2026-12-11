@@ -82,13 +82,25 @@ def _serialize_product(product: Product) -> ProductOut:
     )
 
 
-@asynccontextmanager
-async def lifespan(_app: FastAPI):
+_db_initialized = False
+
+
+def ensure_db_ready() -> None:
+    """Initialize tables and seed synthetic store data once per process."""
+    global _db_initialized
+    if _db_initialized:
+        return
     init_db()
     with SessionLocal() as db:
         count = db.scalar(select(func.count(Product.id))) or 0
         if count == 0:
             seed_database(db)
+    _db_initialized = True
+
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    ensure_db_ready()
     yield
 
 
